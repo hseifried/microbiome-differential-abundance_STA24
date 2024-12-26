@@ -16,8 +16,8 @@ library(ggplot2)
 
 
 ### SET DIRECTORY WITH DATA HERE
-knitr::opts_knit$set(root.dir = '~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project_sta426/DA_COMPARE_DATA_21_03_08/Hackathon/Studies/')
-setwd("~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project_sta426/DA_COMPARE_DATA_21_03_08/Hackathon/Studies/")
+knitr::opts_knit$set(root.dir = '~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/Studies/')
+setwd("~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/Studies/")
 
 ###updated dataset names
 Data_set_names <- c( ArcticFireSoils="Soil - Fires",
@@ -94,8 +94,8 @@ hackathon_study_ids <- c("ArcticFireSoils",
                          #"seston_plastic_mccormick",
                          #"sw_plastic_frere",
                          "sw_sed_detender",
-                         "t1d_alkanani",
-                         #"t1d_mejialeon",
+                         #"t1d_alkanani",
+                         "t1d_mejialeon",
                          "wood_plastic_kesy")
 
 da_tools_out <- c(#"Aldex_out", 
