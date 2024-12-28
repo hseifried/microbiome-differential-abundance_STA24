@@ -196,6 +196,7 @@ no_filt_tool_filepaths <- no_filt_results$da_tool_filepath
 
 print(paste0("Missing tools for filtered: ", length(filt_results$missing_tools)))
 print(paste0("Missing tools for no filtered: ", length(no_filt_results$missing_tools)))
+missing_tools <- no_filt_results$missing_tools
 
 ```
 
