@@ -16,7 +16,7 @@ library(ggplot2)
 
 
 ### SET DIRECTORY WITH DATA HERE
-knitr::opts_knit$set(root.dir = "C:/Users/zoe/project-microbiome-da/Studies")
+knitr::opts_knit$set(root.dir = "C:/Users/zoe/project-microbiome-da")
 
 ###updated dataset names
 Data_set_names <- c( ArcticFireSoils="Soil - Fires",
@@ -158,7 +158,7 @@ generate_presence_table <- function(results_type, hackathon_study_ids, da_tools_
   for (study in hackathon_study_ids) {
     for (tool in da_tools_out) {
       # Construct the directory path
-      tool_dir <- file.path("C:/Users/zoe/project-microbiome-da/Studies", study, results_type, tool)
+      tool_dir <- file.path("Studies", study, results_type, tool)
       
       # Check if the tool directory exists
       if (dir.exists(tool_dir)) {
@@ -204,14 +204,14 @@ missing_tools <- no_filt_results$missing_tools
 ```{r}
 read_hackathon_results <- function(study, results_folder){
   da_tool_filepath <- list()
-  da_tool_filepath[["ancom"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
-  da_tool_filepath[["deseq2"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
-  da_tool_filepath[["edger"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
-  da_tool_filepath[["ttestrare"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
-  da_tool_filepath[["wilcoxonclr"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
-  da_tool_filepath[["wilcoxonrare"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
-  da_tool_filepath[["limma_voom_TMM"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
-  da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("C:/Users/zoe/project-microbiome-da/Studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  da_tool_filepath[["ancom"]] <- paste("Studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
+  da_tool_filepath[["deseq2"]] <- paste("Studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
+  da_tool_filepath[["edger"]] <- paste("Studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
+  da_tool_filepath[["ttestrare"]] <- paste("Studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
+  da_tool_filepath[["wilcoxonclr"]] <- paste("Studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
+  da_tool_filepath[["wilcoxonrare"]] <- paste("Studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
+  da_tool_filepath[["limma_voom_TMM"]] <- paste("Studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
+  da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("Studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
   
   da_tool_results <- list()
   
@@ -379,21 +379,21 @@ for (study in hackathon_study_ids){
 
 ############# is unfilt and filt supposed to be the same at this point?
 
-saveRDS(unfilt_study_tab, "C:/Users/zoe/project-microbiome-da/data/unfilt_study_tab.RDS")
-saveRDS(filt_study_tab, "C:/Users/zoe/project-microbiome-da/data/filt_study_tab.RDS")
-saveRDS(unfilt_results, "C:/Users/zoe/project-microbiome-da/data/unfilt_results.RDS")
-saveRDS(filt_results, "C:/Users/zoe/project-microbiome-da/data/filt_results.RDS")
+saveRDS(unfilt_study_tab, "data/unfilt_study_tab.RDS")
+saveRDS(filt_study_tab, "data/filt_study_tab.RDS")
+saveRDS(unfilt_results, "data/unfilt_results.RDS")
+saveRDS(filt_results, "data/filt_results.RDS")
 ```
 
 # Figure 1 Analysis
 
 ## Read in data
 ```{r}
-filt_results <- readRDS("C:/Users/zoe/project-microbiome-da/data/filt_results.RDS")
-unfilt_results <- readRDS("C:/Users/zoe/project-microbiome-da/data/unfilt_results.RDS")
+filt_results <- readRDS("data/filt_results.RDS")
+unfilt_results <- readRDS("data/unfilt_results.RDS")
 
-unfilt_study_tab  <- readRDS("C:/Users/zoe/project-microbiome-da/data/unfilt_study_tab.RDS")
-filt_study_tab <- readRDS("C:/Users/zoe/project-microbiome-da/data/filt_study_tab.RDS")
+unfilt_study_tab  <- readRDS("data/unfilt_study_tab.RDS")
+filt_study_tab <- readRDS("data/filt_study_tab.RDS")
 ```
 
 
@@ -695,7 +695,6 @@ Generate Heatmaps that appear as Figure1 in the manuscript
 ```{r}
 filt_sig_percent_scaled <- data.frame(scale(t(filt_sig_percent[, -1]), center = TRUE, scale = TRUE))
 
-# maybe the metadata I downloaded from supplementary???
 hackathon_metadata_filt <- read.table("data/metadata.txt",
                                  header = TRUE, sep = "\t", stringsAsFactors = FALSE, quote = "")
 rownames(hackathon_metadata_filt) <- hackathon_metadata_filt$Dataset
@@ -803,36 +802,36 @@ Unfiltered heatmap that appears in Figure1 of the manuscript
 ```{r}
 unfilt_sig_percent_scaled <- data.frame(scale(t(unfilt_sig_percent[, -1]), center = TRUE, scale = TRUE))
 
-hackathon_metadata_unfilt <- read.table("/home/jacob/GitHub_Repos/Hackathon_testing/Analysis_Scripts/Metadata/2020_06_18_Datasets_Hackathon.txt",
+hackathon_metadata_unfilt <- read.table("data/metadata.txt",
                                  header = TRUE, sep = "\t", stringsAsFactors = FALSE, quote = "")
-rownames(hackathon_metadata_unfilt) <- hackathon_metadata_unfilt$Dataset.Name
+rownames(hackathon_metadata_unfilt) <- hackathon_metadata_unfilt$Dataset
 
 #remove ob_zupanic
-fixed_hackathon_metadata_unfilt <- hackathon_metadata_unfilt[-which(rownames(hackathon_metadata_unfilt) == "ob_zupancic"), ]
+#hackathon_metadata_unfilt <- hackathon_metadata_unfilt[-which(rownames(hackathon_metadata_unfilt) == "ob_zupancic"), ]
 
 ## Get sample sizes based on number of columns per dataset.
 dataset_sample_sizes <- sapply(unfilt_study_tab$nonrare, ncol)
-fixed_hackathon_metadata_unfilt$log_N <- log(dataset_sample_sizes[rownames(fixed_hackathon_metadata_unfilt)])
+hackathon_metadata_unfilt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_unfilt)])
 
 ## Get r2 values
 aitchison_permanova <- read.table("data/aitchison_permanova_results.tsv", header = TRUE, sep = "\t", row.names = 1)
 
 #set R2 values into metadata sheet
-fixed_hackathon_metadata_unfilt$R.squared <- aitchison_permanova[rownames(fixed_hackathon_metadata_unfilt), "unfilt_nonrare_R2"]
+hackathon_metadata_unfilt$R.squared <- aitchison_permanova[rownames(hackathon_metadata_unfilt), "unfilt_nonrare_R2"]
 
 #set log R2 values into metadata sheet
-fixed_hackathon_metadata_unfilt$log_R.squared <- log(fixed_hackathon_metadata_unfilt$R.squared)
+hackathon_metadata_unfilt$log_R.squared <- log(hackathon_metadata_unfilt$R.squared)
 
 ## attach other dataset statistics
 
-sort_unfilt_nonrare_metrics_df <- unfilt_nonrare_metrics_df[rownames(fixed_hackathon_metadata_unfilt),,drop=F]
-fixed_hackathon_metadata_unfilt$Sparsity <- sort_unfilt_nonrare_metrics_df[,"Sparsity"]
-fixed_hackathon_metadata_unfilt$Richness <- sort_unfilt_nonrare_metrics_df[,"Median Richness"]
-fixed_hackathon_metadata_unfilt$log_Depth <- log(sort_unfilt_nonrare_metrics_df[,"Median Depth"])
-fixed_hackathon_metadata_unfilt$log_Depth_range <- log(sort_unfilt_nonrare_metrics_df[,"Depth Range"])
-fixed_hackathon_metadata_unfilt$CoV_Depth <- sort_unfilt_nonrare_metrics_df[,"Depth CoV"]
+sort_unfilt_nonrare_metrics_df <- unfilt_nonrare_metrics_df[rownames(hackathon_metadata_unfilt),,drop=F]
+hackathon_metadata_unfilt$Sparsity <- sort_unfilt_nonrare_metrics_df[,"Sparsity"]
+hackathon_metadata_unfilt$Richness <- sort_unfilt_nonrare_metrics_df[,"Median Richness"]
+hackathon_metadata_unfilt$log_Depth <- log(sort_unfilt_nonrare_metrics_df[,"Median Depth"])
+hackathon_metadata_unfilt$log_Depth_range <- log(sort_unfilt_nonrare_metrics_df[,"Depth Range"])
+hackathon_metadata_unfilt$CoV_Depth <- sort_unfilt_nonrare_metrics_df[,"Depth CoV"]
 
-fixed_hackathon_metadata_unfilt$filtered_out_percent <- unfilt_percent_under_10percent.prevalence[rownames(fixed_hackathon_metadata_unfilt)]
+hackathon_metadata_unfilt$filtered_out_percent <- unfilt_percent_under_10percent.prevalence[rownames(hackathon_metadata_unfilt)]
 
 #fix dataset names
 colnames(unfilt_sig_percent_scaled) <- Data_set_names[colnames(unfilt_sig_percent_scaled)]
@@ -855,10 +854,10 @@ fix_raw_counts_unfilt <- raw_counts_unfilt[, colnames(Alpha_order_unfilt)]
 identical(rownames(fix_raw_counts_unfilt), rownames(Alpha_order_unfilt))
 # fix metadata
 
-rownames(fixed_hackathon_metadata_unfilt) <- Data_set_names[rownames(fixed_hackathon_metadata_unfilt)]
+rownames(hackathon_metadata_unfilt) <- Data_set_names[rownames(hackathon_metadata_unfilt)]
 
-unfilt_metadata_col_to_rename <- which(colnames(fixed_hackathon_metadata_unfilt) %in% names(Metadata_renames))
-colnames(fixed_hackathon_metadata_unfilt)[unfilt_metadata_col_to_rename] <- Metadata_renames[colnames(fixed_hackathon_metadata_unfilt[unfilt_metadata_col_to_rename])]
+unfilt_metadata_col_to_rename <- which(colnames(hackathon_metadata_unfilt) %in% names(Metadata_renames))
+colnames(hackathon_metadata_unfilt)[unfilt_metadata_col_to_rename] <- Metadata_renames[colnames(hackathon_metadata_unfilt[unfilt_metadata_col_to_rename])]
 
 Alpha_order_unfilt <- Alpha_order_unfilt[sort(rownames(Alpha_order_unfilt)), ]
 fix_raw_counts_unfilt <- fix_raw_counts_unfilt[sort(rownames(fix_raw_counts_unfilt)), ]
@@ -867,7 +866,7 @@ unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
                            clustering_method = "complete",
                            legend=TRUE,
                            display_numbers=t(fix_raw_counts_unfilt),
-                           annotation_row=fixed_hackathon_metadata_unfilt[, c("log(Sample size)", "log(Aitch. dist. effect size)", 
+                           annotation_row=hackathon_metadata_unfilt[, c("log(Sample size)", "log(Aitch. dist. effect size)", 
                                                                        "Sparsity", "Richness", "Read depth variation", 
                                                                        "log(Read depth range)", "% below prev. cut-off"), drop=FALSE],
                            annotation_legend=FALSE,
@@ -879,7 +878,7 @@ unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
 
 #write.table(x=fix_raw_counts_unfilt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1A_feat_count.csv", col.names = NA, 
            # row.names = T, quote=F, sep=",")
-#write.table(x=fixed_hackathon_metadata_unfilt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1A_dataset_characteristics.csv", col.names=NA,
+#write.table(x=hackathon_metadata_unfilt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1A_dataset_characteristics.csv", col.names=NA,
             #row.names=T, quote=F, sep=",")
 
 ```
@@ -891,10 +890,10 @@ unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
 ```{r}
 figure1_plot <- cowplot::plot_grid(unfilt_ASV_nums[[4]], filt_ASV_nums[[4]], nrow=2, labels=c('A', 'B'))
 
-ggsave(filename=paste(display_items_out, "Main_figures", "Figure1.pdf", sep="/"),
+ggsave(filename=paste("figures", "Figure1.pdf", sep="/"),
        plot = figure1_plot, width = 9, height=13, units="in", dpi=600)
 
-ggsave(filename=paste(display_items_out, "Main_figures", "Figure1.png", sep="/"),
+ggsave(filename=paste("figures", "Figure1.png", sep="/"),
        plot = figure1_plot, width = 9, height=13, units="in", dpi=150)
 ```
 
@@ -987,7 +986,7 @@ unfilt_sig_percent_fix <- unfilt_sig_percent[,-1]
 #fix dataset names
 rownames(unfilt_sig_percent_fix) <- Data_set_names[rownames(unfilt_sig_percent_fix)]
 
-fixed_hackathon_metadata_unfilt <- fixed_hackathon_metadata_unfilt[rownames(unfilt_sig_percent_fix),]
+hackathon_metadata_unfilt <- hackathon_metadata_unfilt[rownames(unfilt_sig_percent_fix),]
 
 #list to have the rho values and pvals
 unfilt_rhos <- list()
@@ -1000,9 +999,9 @@ for(i in 1:length(colnames(unfilt_sig_percent_fix))){
   
   #go through all different dataset characteristics
   for(unfilt_characteristic_i in 1:length(unfilt_dataset_characteristics)) {
-    temp_pvals_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], fixed_hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
+    temp_pvals_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
                                                              method="spearman", exact=F)$p.value
-    temp_rhos_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], fixed_hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
+    temp_rhos_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
                                                             method="spearman", exact=F)$estimate
   }
   
