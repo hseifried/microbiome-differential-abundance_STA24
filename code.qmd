@@ -5,7 +5,7 @@ date: today
 output: html_document
 self-contained: true
 toc: true
-theme: journal
+bibliography: bibliography.bib
 ---
 
 # Workflow Documentation
@@ -28,7 +28,7 @@ The sequencing method used in this project is primarily Illumina-based, with HiS
 The 16 selected datasets for this project include:
 
 | Study Name        | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth | Description                                                        |
-|-------------------|-------------|-----------------|-------------|------------|--------------|--------------------------------------------------------------------|
+|---------|---------|---------|---------|---------|---------|---------------------|
 | ArcticFireSoils   | Soil        | Fires           | 1465        | V4         | 6220         | Samples from Toronto and San Diego office spaces                   |
 | ArcticTransects   | Soil        | Arctic          | 2468        | V4         | 3272         | Water samples from Arctic lake and a watershed                     |
 | art_scher         | Human       | RA              | 59          | V4         | 65455        | Stool samples from rheumatoid arthritis patients                   |
@@ -436,33 +436,46 @@ This section handles the reading of ASV (Amplicon Sequence Variant) tables and a
 Two types of ASV tables are read: - **Rare ASV table**: Contains the rarefied ASVs - **Non-rare ASV table**: Contains the full set of ASVs These tables are stored in the lists `filt_study_tab` and `unfilt_study_tab` for filtered and unfiltered data, respectively. The resulting ASV tables for each study are saved to files for later use.
 
 ```{r}
-filt_study_tab <- list()
-filt_study_tab[["rare"]] <- list()
-filt_study_tab[["nonrare"]] <- list()
-
 Read_study_table <- function(address, grp_address){
-  print(address)
-  print(file.exists(address)) # Should return TRUE if the file exists
+  #print(address)
+  #print(file.exists(address)) # Should return TRUE if the file exists
 
   file_1_line1 <- readLines(address, n = 1, encoding = "UTF-8")
 
   if(grepl("Constructed from biom file", file_1_line1)){
-    ASV_table <- read.table(address, sep="\t", skip=1, header=T, row.names = 1,
-                          comment.char = "", quote="", check.names = F)
+    ASV_table <- read.table(address, sep="\t", 
+                            skip=1, 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
   }else{
-    ASV_table <- read.table(address, sep="\t", header=T, row.names = 1,
-                          comment.char = "", quote="", check.names = F)
+    ASV_table <- read.table(address, 
+                            sep="\t", 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
   }
-  ## read in groupings data and filter table
-  print(grp_address)
-  print(file.exists(grp_address)) # Should return TRUE if the file exists
-  groupings <- read.table(grp_address, sep="\t", row.names = 1, header=T, comment.char = "", quote="", check.names = F)
+  
+  # read in groupings data and filter table
+  #print(grp_address)
+  #print(file.exists(grp_address)) # Should return TRUE if the file exists
+  groupings <- read.table(grp_address, 
+                          sep="\t", 
+                          row.names = 1, 
+                          header=T, 
+                          comment.char = "", 
+                          quote="", 
+                          check.names = F)
 
-  #number of samples
+  # number of samples
   sample_num <- length(colnames(ASV_table))
   grouping_num <- length(rownames(groupings))
 
-  #check if sample number is the same
+  # check if sample number is the same
   # if they are not then get intersect and filter ASV table to only include those in grp file
   if(sample_num != grouping_num){
       rows_to_keep <- intersect(colnames(ASV_table), rownames(groupings))
@@ -471,17 +484,24 @@ Read_study_table <- function(address, grp_address){
   return(ASV_table)
 }
 
+
+filt_study_tab <- list()
+filt_study_tab[["rare"]] <- list()
+filt_study_tab[["nonrare"]] <- list()
+
 for (study in hackathon_study_ids){
   #get file for grping file
-  grp_file_name <- list.files(path=paste(study,"/", sep=""), pattern = "_meta.*(.tsv)|(.csv)")
+  grp_file_name <- list.files(path=paste("Studies", "/", study, sep=""), pattern = "_meta.*(tsv)|(csv)")
   if (length(grp_file_name) > 1) {
     grp_file_name <- grp_file_name[1]  # Select the first match
   }
   if(rlang::is_empty(grp_file_name)){
-    message("Grouping file was not located for ",study)
+    message("Grouping file filtered was not located for ", study)
   }else{
-      filt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste(study, "/", study, "_ASVs_table.tsv", sep=""), paste(study, "/",grp_file_name, sep=""))
-      filt_study_tab[["rare"]][[study]] <- Read_study_table(paste(study, "/", study, "_ASVs_table_rare.tsv", sep=""), paste(study,"/",grp_file_name, sep=""))
+      filt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""), 
+                                                               paste("Studies", "/", study, "/",grp_file_name, sep=""))
+      filt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table_rare.tsv", sep=""), 
+                                                            paste("Studies", "/", study,"/",grp_file_name, sep=""))
   }
 }
 
@@ -490,18 +510,18 @@ unfilt_study_tab[["rare"]] <- list()
 unfilt_study_tab[["nonrare"]] <- list()
 
 for (study in hackathon_study_ids){
-   #get file for grping file
-  grp_file_name <- list.files(path=paste(study,"/", sep=""), pattern = "_meta.*(.tsv)|(.csv)")
+   # get file for grping file
+  grp_file_name <- list.files(path=paste("Studies", "/", study,"/", sep=""), pattern = "_meta.*(tsv)|(csv)")
   if (length(grp_file_name) > 1) {
     grp_file_name <- grp_file_name[1]  # Select the first match
   }
   if(rlang::is_empty(grp_file_name)){
-    message("Grouping file was not located for ",study)
+    message("Grouping file unfiltered was not located for ",study)
   }else{
-      unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste(study, "/", study, "_ASVs_table.tsv", sep=""),
-      paste(study, "/",grp_file_name, sep=""))
-      unfilt_study_tab[["rare"]][[study]] <- Read_study_table(paste(study, "/", study, "_ASVs_table.tsv", sep=""),
-                                                            paste(study,"/",grp_file_name, sep=""))
+      unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""),
+                                                                 paste("Studies", "/", study, "/",grp_file_name, sep=""))
+      unfilt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""),
+                                                              paste("Studies", "/", study,"/",grp_file_name, sep=""))
   }
 }
 
@@ -513,9 +533,9 @@ saveRDS(unfilt_results, "data/unfilt_results.RDS")
 saveRDS(filt_results, "data/filt_results.RDS")
 ```
 
-# Figure 1 Analysis
-
-## Read in data
+## Analysis of Figure 1 from the Paper
+### Data Preparation and Loading
+In this section, we prepare for the analysis by loading pre-processed results and tables. Specifically, we load the filtered and unfiltered Differential Abundance (DA) tool results as well as the ASV tables for both rarefied and non-rarefied data. These datasets serve as the foundation for generating the visualizations and analyses that follow.
 
 ```{r}
 filt_results <- readRDS("data/filt_results.RDS")
@@ -525,48 +545,38 @@ unfilt_study_tab  <- readRDS("data/unfilt_study_tab.RDS")
 filt_study_tab <- readRDS("data/filt_study_tab.RDS")
 ```
 
-## Calculate dataset stats
+### Calculation of Dataset Statistics
+In this section, we calculate various community metrics and dataset characteristics for the ASV tables. These metrics include sparsity, number of features, median read depth, median richness, depth range, and coefficient of variation (CoV) for depth range. This step is crucial for understanding the structural properties of each dataset and ensuring robust comparative analysis.
 
-### Function
-
+#### Functions for Metric Calculation
+We define custom functions to compute dataset-specific statistics. The `Calc_Other_community_metrics` function handles metrics for both rarefied and non-rarefied ASV tables, while `Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered out during preprocessing. These functions automate the extraction of meaningful statistics for each dataset.
 ```{r, function}
 Calc_Other_community_metrics <- function(List_tab){
   Dataset_Char <- list()
   Dataset_Char[["rare"]] <- list()
   Dataset_Char[["nonrare"]] <- list()
-  ## Calculate Sparsity
   
   message("Calculating Sparsity")
-  ## deal with rare tables first
+  # deal with rare tables first
   for(study in names(List_tab[["rare"]])){
-    #get current study table
-    study_table <- List_tab[["rare"]][[study]]
-    #get total number of cells
-    total_cells <- dim(study_table)[1] * dim(study_table)[2]
-    #get sparsity
-    Sparsity <- length(which(study_table==0))/total_cells
-    #assign Sparsity to data.
-    Dataset_Char[["rare"]][[study]][["Sparsity"]] <- Sparsity
+    study_table <- List_tab[["rare"]][[study]]                #get current study table
+    total_cells <- dim(study_table)[1] * dim(study_table)[2]  #get total number of cells
+    Sparsity <- length(which(study_table==0))/total_cells     #get sparsity
+    Dataset_Char[["rare"]][[study]][["Sparsity"]] <- Sparsity #assign Sparsity to data
   }
-  ## deal with nonrare tables
+  # deal with nonrare tables
     for(study in names(List_tab[["nonrare"]])){
-    #get current study table
-    study_table <- List_tab[["nonrare"]][[study]]
-    #get total number of cells
-    total_cells <- dim(study_table)[1] * dim(study_table)[2]
-    #get sparsity
-    Sparsity <- length(which(study_table==0))/total_cells
-    #assign Sparsity to data.
-    Dataset_Char[["nonrare"]][[study]][["Sparsity"]] <- Sparsity
+    study_table <- List_tab[["nonrare"]][[study]]                 #get current study table
+    total_cells <- dim(study_table)[1] * dim(study_table)[2]      #get total number of cells
+    Sparsity <- length(which(study_table==0))/total_cells         #get sparsity
+    Dataset_Char[["nonrare"]][[study]][["Sparsity"]] <- Sparsity  #assign Sparsity to data
   }
   
   message("Calculating Number of Features")
-  ## Calculate number of features
   # deal with rare tables
   for(study in names(List_tab[["rare"]])){
     study_table <- List_tab[["rare"]][[study]]
-    #tables are features x samples
-    num_feats <- dim(study_table)[1]
+    num_feats <- dim(study_table)[1] #tables are features x samples
     
     Dataset_Char[["rare"]][[study]][["Number of Features"]] <- num_feats
   }
@@ -578,21 +588,21 @@ Calc_Other_community_metrics <- function(List_tab){
   }
 
   message("Calculating median read depth")
-  ## Calculate median read depth
   #deal with rare tables
   for(study in names(List_tab[["rare"]])){
     study_table <- List_tab[["rare"]][[study]]
     median_depth <- median(colSums(study_table))
     Dataset_Char[["rare"]][[study]][["Median Depth"]] <- median_depth
   }
+  
   #deal with nonrare tables
   for(study in names(List_tab[["nonrare"]])){
     study_table <- List_tab[["nonrare"]][[study]]
     median_depth <- median(colSums(study_table))
     Dataset_Char[["nonrare"]][[study]][["Median Depth"]] <- median_depth
   }
+  
   message("Calculating median richness")
-  ## Calculate median richness
   #deal with rare tables
   for(study in names(List_tab[["rare"]])){
     study_table <- List_tab[["rare"]][[study]]
@@ -601,6 +611,7 @@ Calc_Other_community_metrics <- function(List_tab){
     median_richness <- median(colSums(binary_study_table))
     Dataset_Char[["rare"]][[study]][["Median Richness"]] <- median_richness
   }
+  
   #deal with nonrare tables
   for(study in names(List_tab[["nonrare"]])){
     study_table <- List_tab[["nonrare"]][[study]]
@@ -641,24 +652,19 @@ Calc_percent_in_unfilt_only  <- function(filt_tab, unfilt_tab){
   prev_under_10percent.prev <- c()
 
   for (study in names(filt_tab[["nonrare"]])) {
-
     filt_ASV_count <- nrow(filt_tab[["nonrare"]][[study]])
-    
     unfilt_ASV_count <- nrow(unfilt_tab[["nonrare"]][[study]])
-    
     prev_under_10percent.prev <- c(prev_under_10percent.prev, ((unfilt_ASV_count - filt_ASV_count) / unfilt_ASV_count) * 100)
-    
   }
   
   names(prev_under_10percent.prev) <- names(filt_tab[["nonrare"]])
-
   return(prev_under_10percent.prev)
 }
 
 ```
 
-#### Function_testing
-
+#### Function Testing and Validation
+To ensure the accuracy of our calculations, we test the functions on synthetic datasets. This step verifies that the functions perform as expected across a variety of scenarios, such as varying levels of sparsity, richness, and filtering.
 ```{r, eval=F}
 test_list <- list()
 test_list[["rare"]] <- list()
@@ -693,16 +699,22 @@ test_percent2
 
 ```
 
-### Calculate
+#### Dataset Metrics Calculation and Scaling
+In this section, we compute the community metrics for the filtered and unfiltered ASV tables, generating numerical summaries and scaled data representations for downstream analysis. The metrics include sparsity, number of features, median depth, richness, and other descriptive statistics for both rarefied and non-rarefied datasets. 
 
+Using the previously defined functions, we calculate the dataset characteristics for both filtered and unfiltered data. Additionally, we compute the percentage of ASVs filtered out during preprocessing to understand the impact of filtering. 
 ```{r cal_dataset_char}
+#calculating metrics
+print("Filtered:")
 filt_community_metrics <- Calc_Other_community_metrics(filt_study_tab)
+print("Unfiltered:")
 unfilt_community_metrics <- Calc_Other_community_metrics(unfilt_study_tab)
 
-unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab,
-                                                                       unfilt_tab = unfilt_study_tab)
-
-### generate tables
+unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab, unfilt_tab = unfilt_study_tab)
+```
+The calculated metrics are converted into structured tables for easier manipulation and visualization. We process both rarefied and non-rarefied datasets into numeric matrices.
+```{r cal_dataset_char}
+#generating summary tables
 filt_rare_metrics_df <- do.call(rbind, filt_community_metrics[[1]])
 filt_rare_metrics_df <- matrix(as.numeric(filt_rare_metrics_df), 
                                nrow = nrow(filt_rare_metrics_df), 
@@ -724,28 +736,28 @@ unfilt_nonrare_metrics_df <- matrix(as.numeric(unfilt_nonrare_metrics_df),
                                nrow = nrow(unfilt_nonrare_metrics_df), 
                                ncol = ncol(unfilt_nonrare_metrics_df), 
                                dimnames = dimnames(unfilt_nonrare_metrics_df))
-
-#scale 
+```
+To prepare the metrics for visualization or further analysis, we scale the data. Scaling standardizes the values, making them comparable across datasets and metrics. By scaling the data, we ensure that differences in value ranges between metrics do not bias subsequent analyses.
+```{r cal_dataset_char}
+#scaling the metrics
 scale_filt_rare_metrics_df <- scale(filt_rare_metrics_df)
 scale_filt_nonrare_metrics_df <- scale(filt_nonrare_metrics_df)
 scale_unfilt_rare_metrics_df <- scale(unfilt_rare_metrics_df)
 scale_unfilt_nonrare_metrics_df <- scale(unfilt_nonrare_metrics_df)
 ```
 
-### Get Number of Significant ASVs
+#### Number of Significant ASVs
+In this section, we calculate the number and percentage of statistically significant ASVs identified in both filtered and unfiltered datasets. This analysis helps us understand how preprocessing steps affect the detection of significant ASVs across different tools.
 
+We initialize empty data frames to store the counts and percentages of significant ASVs for each dataset and analysis tool. Separate tables are maintained for filtered and unfiltered datasets.
 ```{r num_sig_ASV}
+#generating summary tables for significant ASVs
 sig_counts <- data.frame(matrix(NA,
                                 nrow=length(names(filt_results)),
                                 ncol=ncol(filt_results[[1]]$adjP_table) + 1))
-#set rownames to datasets
-rownames(sig_counts) <- names(filt_results)
-
-#set colnames to tool names
-colnames(sig_counts) <- c("dataset", colnames(filt_results[[1]]$adjP_table))
-
-#set dataset name
-sig_counts$dataset <- rownames(sig_counts)
+rownames(sig_counts) <- names(filt_results) #set rownames to datasets
+colnames(sig_counts) <- c("dataset", colnames(filt_results[[1]]$adjP_table)) #set colnames to tool names
+sig_counts$dataset <- rownames(sig_counts) #set dataset name
 
 #set up dataframes to hold sig counts for filt and unfilt
 filt_sig_counts <- sig_counts
@@ -753,7 +765,10 @@ filt_sig_percent <- sig_counts
 
 unfilt_sig_counts <- sig_counts
 unfilt_sig_percent <- sig_counts
-
+```
+Using adjusted p-values (`adjP_table`) from the filtered datasets, we compute the number of significant ASVs for each tool. We also calculate the percentage of significant ASVs relative to the total number of ASVs in rarefied and non-rarefied tables.
+```{r num_sig_ASV}
+#calculating significant ASVs for filtered datasets
 for(study in rownames(filt_sig_counts)) {
   for(tool_name in colnames(filt_sig_counts)) {
     
@@ -772,15 +787,17 @@ for(study in rownames(filt_sig_counts)) {
     filt_sig_counts[study, tool_name] <- length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05))
     
     # For rarified pipelines get total # ASVs from wilcoxonrare and for non-rarified get it from wilcoxonclr table.
-    if(tool_name %in% c("lefse", "maaslin2rare", "ttestrare", "wilcoxonrare")) {
+    if(tool_name %in% c("ttestrare", "wilcoxonrare")) {
       filt_sig_percent[study, tool_name] <- (length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(filt_study_tab[["rare"]][[study]])[1]) * 100
     } else {
       filt_sig_percent[study, tool_name] <- (length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(filt_study_tab[["nonrare"]][[study]])[1]) * 100
     }
   }
 }
-
-#same as above but for unfilt datasets
+```
+The same process is repeated for unfiltered datasets, ensuring consistency in the calculation of significant ASV counts and percentages.
+```{r num_sig_ASV}
+#calculating significant ASVs for unfiltered datasets
 for(study in rownames(unfilt_sig_counts)) {
   for(tool_name in colnames(unfilt_sig_counts)) {
     
@@ -796,7 +813,7 @@ for(study in rownames(unfilt_sig_counts)) {
     unfilt_sig_counts[study, tool_name] <- length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05))
     
     # For rarified pipelines get total # ASVs from wilcoxonrare and for non-rarified get it from wilcoxonclr table.
-    if(tool_name %in% c("lefse", "maaslin2rare", "ttestrare", "wilcoxonrare")) {
+    if(tool_name %in% c("ttestrare", "wilcoxonrare")) {
       unfilt_sig_percent[study, tool_name] <- (length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(unfilt_study_tab[["rare"]][[study]])[1]) * 100
     } else {
       unfilt_sig_percent[study, tool_name] <- (length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(unfilt_study_tab[["nonrare"]][[study]])[1]) * 100
@@ -806,43 +823,52 @@ for(study in rownames(unfilt_sig_counts)) {
 
 ```
 
-### Mean percent across all datasets
+#### Mean Percent of Significant ASVs Across All Datasets
+This section summarizes the average percentage of significant ASVs identified by each tool across all datasets. By calculating the mean percentages for both filtered and unfiltered datasets, we gain insights into the overall performance and sensitivity of the analysis tools.
 
-Across all filtered datasets:
-
+For the filtered datasets, the mean percentage of significant ASVs is calculated for each tool. The percentages are sorted to rank the tools by their average performance.
 ```{r print_mean_per_filt}
+#calculating mean percentages for filtered datasets
 filt_mean_percent <- print(sort(colSums(filt_sig_percent[, -1], na.rm = TRUE) / (colSums(! is.na(filt_sig_percent[, -1])))))
 ```
-
-Across all unfiltered datasets:
-
+Similarly, the mean percentage of significant ASVs is computed for the unfiltered datasets, allowing us to compare the tools' performance across preprocessing conditions.
 ```{r print_mean_per_unfilt}
+#calculating mean percentages for unfiltered datasets
 unfilt_mean_percent <- print(sort(colSums(unfilt_sig_percent[, -1], na.rm = TRUE) / (colSums(! is.na(unfilt_sig_percent[, -1])))))
 ```
 
-### HeatMaps
 
-Generate Heatmaps that appear as Figure1 in the manuscript \#### Filter
+### Heatmaps for Significant ASVs
+This section describes the generation of heatmaps representing the percentage of significant ASVs detected by various tools across datasets, for both filtered and unfiltered data. These heatmaps are central to Figure 1 in the manuscript, providing a visual summary of the tool performance and dataset characteristics.
 
+#### Heatmap for Filtered Data
 ```{r}
+#DATA PREPARATION
+#scaling significant percentages
 filt_sig_percent_scaled <- data.frame(scale(t(filt_sig_percent[, -1]), center = TRUE, scale = TRUE))
 
+#metadata augmentation
 hackathon_metadata_filt <- read.table("data/metadata.txt",
-                                 header = TRUE, sep = "\t", stringsAsFactors = FALSE, quote = "")
+                                      header = TRUE, 
+                                      sep = "\t", 
+                                      stringsAsFactors = FALSE, 
+                                      quote = "")
 rownames(hackathon_metadata_filt) <- hackathon_metadata_filt$Dataset
 
-#remove ob_zupanic
-## dataset removed due to filtering removing all features
-## fixed prefix refers to the removal of this dataset
-#hackathon_metadata_filt <- hackathon_metadata_filt[-which(rownames(hackathon_metadata_filt) == "ob_zupancic"), ]
+  #remove ob_zupanic
+  ## dataset removed due to filtering removing all features
+  ## fixed prefix refers to the removal of this dataset
+  #hackathon_metadata_filt <- hackathon_metadata_filt[-which(rownames(hackathon_metadata_filt) == "ob_zupancic"), ]
 
-## Get sample sizes based on number of columns per dataset.
+## Get sample sizes based on number of columns per dataset
 dataset_sample_sizes <- sapply(filt_study_tab$nonrare, ncol)
 hackathon_metadata_filt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_filt)])
 
 #load in permanova results from atichsons distance with a 1 pseudocount
 aitchison_permanova <- read.table("data/aitchison_permanova_results.tsv",
-                                  header = TRUE, sep = "\t", row.names = 1)
+                                  header = TRUE, 
+                                  sep = "\t", 
+                                  row.names = 1)
 
 # attach r2 value for the filt-nonrare datasets
 hackathon_metadata_filt$R.squared <- aitchison_permanova[rownames(hackathon_metadata_filt), "filt_nonrare_R2"]
@@ -851,7 +877,6 @@ hackathon_metadata_filt$R.squared <- aitchison_permanova[rownames(hackathon_meta
 hackathon_metadata_filt$log_R.squared <- log(hackathon_metadata_filt$R.squared)
 
 ## attach other dataset statistics that we calculated above
-
 sort_filt_nonrare_metrics_df <- filt_nonrare_metrics_df[rownames(hackathon_metadata_filt),,drop=F]
 hackathon_metadata_filt$Sparsity <- sort_filt_nonrare_metrics_df[,"Sparsity"]
 hackathon_metadata_filt$Richness <- sort_filt_nonrare_metrics_df[,"Median Richness"]
@@ -878,19 +903,14 @@ rownames(hackathon_metadata_filt) <- Data_set_names[rownames(hackathon_metadata_
 # order them by dataset names so that they are sorted by environment
 Alpha_order_filt <- filt_sig_percent_scaled[,order(colnames(filt_sig_percent_scaled))]
 
-
 ### now fix raw count dataframe
-
 ## set tool names to proper presentation names
 raw_count_df <- t(filt_sig_counts[,-1])
 rownames(raw_count_df) <- tool_names[rownames(raw_count_df)]
-
-## fix dataset names
 colnames(raw_count_df) <- Data_set_names[colnames(raw_count_df)]
 
 ## order them the same way as the sig_percent table
 order_raw_count_df <- raw_count_df[,colnames(Alpha_order_filt)]
-
 
 #make sure that they match up.
 identical(colnames(order_raw_count_df), colnames(Alpha_order_filt))
@@ -904,15 +924,21 @@ Alpha_order_filt <- Alpha_order_filt[sort(rownames(Alpha_order_filt)), ]
 
 #sort rows by tool name
 order_raw_count_df <- order_raw_count_df[sort(rownames(order_raw_count_df)), ]
-
-## Create heatmap
+```
+The heatmap is generated using `pheatmap`, with annotations for metadata such as sample size, sparsity, richness, and depth variation.
+```{r}
+#HEATMAP CREATION
 filt_ASV_nums <- pheatmap(t(Alpha_order_filt),
                          clustering_method = "complete",
                          legend=TRUE,
                          display_numbers=t(order_raw_count_df),
-                         annotation_row=hackathon_metadata_filt[, c("log(Sample size)", "log(Aitch. dist. effect size)", 
-                                                                     "Sparsity", "Richness", "Read depth variation", 
-                                                                     "log(Read depth range)"), drop=FALSE],
+                         annotation_row=hackathon_metadata_filt[, c("log(Sample Size)", 
+                                                                    "log(Aitch. Dist. Effect Size)",
+                                                                    "Sparsity", 
+                                                                    "Richness", 
+                                                                    "Read Depth Variation",
+                                                                    "log(Read Depth Range)"), 
+                                                                drop=FALSE],
                          annotation_legend=FALSE,
                          legend_labels = "% sig. features",
                          treeheight_col = 0,
@@ -928,19 +954,17 @@ filt_ASV_nums <- pheatmap(t(Alpha_order_filt),
            # row.names=T, quote=F, sep=",")
 ```
 
-#### UnFilter
-
-Unfiltered heatmap that appears in Figure1 of the manuscript
-
+#### Heatmap for Unfiltered Data
 ```{r}
+#DATA PREPARATION
 unfilt_sig_percent_scaled <- data.frame(scale(t(unfilt_sig_percent[, -1]), center = TRUE, scale = TRUE))
 
 hackathon_metadata_unfilt <- read.table("data/metadata.txt",
                                  header = TRUE, sep = "\t", stringsAsFactors = FALSE, quote = "")
 rownames(hackathon_metadata_unfilt) <- hackathon_metadata_unfilt$Dataset
 
-#remove ob_zupanic
-#hackathon_metadata_unfilt <- hackathon_metadata_unfilt[-which(rownames(hackathon_metadata_unfilt) == "ob_zupancic"), ]
+  #remove ob_zupanic
+  #hackathon_metadata_unfilt <- hackathon_metadata_unfilt[-which(rownames(hackathon_metadata_unfilt) == "ob_zupancic"), ]
 
 ## Get sample sizes based on number of columns per dataset.
 dataset_sample_sizes <- sapply(unfilt_study_tab$nonrare, ncol)
@@ -994,14 +1018,21 @@ colnames(hackathon_metadata_unfilt)[unfilt_metadata_col_to_rename] <- Metadata_r
 
 Alpha_order_unfilt <- Alpha_order_unfilt[sort(rownames(Alpha_order_unfilt)), ]
 fix_raw_counts_unfilt <- fix_raw_counts_unfilt[sort(rownames(fix_raw_counts_unfilt)), ]
-
+```
+The unfiltered heatmap is generated with similar settings as the filtered one, including metadata annotations.
+```{R}
+# HEATMAP CREATION
 unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
                            clustering_method = "complete",
                            legend=TRUE,
                            display_numbers=t(fix_raw_counts_unfilt),
-                           annotation_row=hackathon_metadata_unfilt[, c("log(Sample size)", "log(Aitch. dist. effect size)", 
-                                                                       "Sparsity", "Richness", "Read depth variation", 
-                                                                       "log(Read depth range)", "% below prev. cut-off"), drop=FALSE],
+                           annotation_row=hackathon_metadata_unfilt[, c("log(Sample Size)", 
+                                                                        "log(Aitch. Dist. Effect Size)",
+                                                                        "Sparsity", 
+                                                                        "Richness", 
+                                                                        "Read Depth Variation",
+                                                                        "log(Read Depth Range)"), 
+                                                                    drop=FALSE],
                            annotation_legend=FALSE,
                            treeheight_col = 0,
                            cluster_cols = FALSE,
@@ -1016,8 +1047,8 @@ unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
 
 ```
 
-## Final Plot
-
+#### Final Plot Assembly
+The filtered and unfiltered heatmaps are combined into a single figure for the manuscript using `cowplot`. The final figure is saved in both PDF and PNG formats.
 ```{r}
 figure1_plot <- cowplot::plot_grid(unfilt_ASV_nums[[4]], filt_ASV_nums[[4]], nrow=2, labels=c('A', 'B'))
 
@@ -1027,6 +1058,14 @@ ggsave(filename=paste("figures", "Figure1.pdf", sep="/"),
 ggsave(filename=paste("figures", "Figure1.png", sep="/"),
        plot = figure1_plot, width = 9, height=13, units="in", dpi=150)
 ```
+
+
+
+
+
+
+
+
 
 ## Correlation Figure
 
