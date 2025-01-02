@@ -1,0 +1,164 @@
+---
+title: "Simulate data"
+format: html
+editor: visual
+---
+
+```{r,message=FALSE, error=FALSE}
+setwd("~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
+```
+
+# Install and Load Libraries
+
+```{r, message=FALSE, error=FALSE}
+#BiocManager::install("HMP2Data")
+#install.packages("devtools")
+#devtools::install_github("mengyu-he/MIDASim", build_vignettes = T, force = T)
+#vignette("MIDASim_vignette", package = "MIDASim")
+library(MIDASim)
+library(HMP2Data)
+```
+
+# MIDASim
+
+The MIDASim package (v0.1.0) implements the MIcrobiome DAta Simulator functions that simulate realistic microbiome data, maintaining the distributional and taxon-taxon correlation of a template microbiome datase. Users may also change the parameter setup in the model to introduce \`\`effect'' to facilitate simulation.
+
+## Get Training Data
+Using a filtered microbiome dataset of patients with IBD(Inflammatory Bowel Disease) in Human Microbiome Project 2 (HMP2) (https://github.com/mengyu-he/MIDASim/tree/master or Lloyd-Price, J., Arze, C., Ananthakrishnan, A.N. et al. Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases. Nature 569, 655–662 (2019). https://doi.org/10.1038/s41586-019-1237-9.) The data can be directly loaded through:
+
+```{r}
+data("count.ibd")
+```
+
+This HMP2 data were modified through package HMP2Data on Bioconductor by filtering out samples with library sizes smaller than 3000 and taxa that appear in less than 2 samples. The filtered data have 146 rows (samples) and 614 columns (taxa).
+
+```{r}
+IBD16S()
+
+count.ibd = t(IBD16S_mtx[, colSums(IBD16S_mtx)>3000])
+count.ibd = count.ibd[, colSums(count.ibd>0)>1]
+
+dim(count.ibd)
+```
+
+## Setup the MIDASim model
+
+The function MIDASim.setup() fits the underlying MIDASim model and extracts information from the template data and returns the estimated parameters for microbiome simulation. MIDASim offers two modeling options for relative abundances: nonparametric and parametric. Both approaches utilize a two-stage procedure in which the first stage models the presence-absence relationship between taxa and the second stage models the non-zero values in the microbiome community. These two approaches differ by the way how the second stage marginal distributions are modeled. The nonparametric approach generates data that resemble the template data better than the parametric approach. However, the parametric approach offers modifications of the template data in more controlled way.
+
+### Non-Parametric Mode
+
+In nonparametric mode (the default), a rank based approach is used to obtain the relative abundances for taxa that are considered to be non-zero in the simulated data.
+
+To fit MIDASim with nonparametric mode to the count.ibd data, use the following command:
+
+-   `n.break.ties` specifies the number of replicates used to break ties when ranking relative abundances for each taxon (default = 100)
+
+```{r}
+count.ibd.setup = MIDASim.setup(otu.tab = count.ibd, mode = 'nonparametric', n.break.ties = 10)
+```
+
+### Parametric Mode
+
+In parametric mode, MIDASim fits the generalized gamma model, a three-parameter distribution in the location-scale family that was proposed for analyzing right-censored survival data to the relative abundance data of each taxon separately.
+
+Denote the simulated relative abundance for i-th subject and j-th taxon as $\tilde{\pi}_{ij}$. *We define \*\*survival time\*\** $\begin{equation}\tilde{t}_{ij} = \begin{cases} \frac{1}{\tilde{\pi}_{ij}} & \text{if } \tilde{\pi}_{ij} > 0 \\ N_i & \text{if } \tilde{\pi}_{ij} = 0 \end{cases} \end{equation}$which corresponds to treating $\tilde{t}_{ij}$ as right-censored when $\pi_{ij} < \frac{1}{N_i}$. The generalized gamma model then assumes $\widetilde{t}_{ij}$ *has the distribution specified by* $\ln(\tilde{t}_{ij}) =- \mu_j + s_j\sigma_j \cdot \omega_{ij}$, where $e^{\omega_{ij}}$ follows a gamma distribution with shape parameter $k_j=\frac{1}{|Q_j|}$ and scale parameter 1, and $s_j=sign(Q_j)$.
+
+We estimate the three parameters ($\mu_j, \sigma_j, \omega_j$) in MIDASim.setup() using the relative abundances $\pi_j$ in the template.
+
+To fit MIDASim in parametric mode to the count.ibd data, use the following command:
+```{r}
+count.ibd.setup_param = MIDASim.setup(otu.tab = count.ibd, mode = 'parametric')
+```
+The returned values of MIDASim.setup() include the estimated tetrachoric correlation of observed presence-absence data (`tetra.corr`), the estimated Pearson correlation of observed relative abundances (`corr.rel.corrected`), the proportion of non-zero cells for each taxon (`taxa.1.prop`), the proportion of non-zero cells for each subject (`sample.1.prop`), the observed mean relative abundances of each taxon (`mean.rel.abund`), and the observed relative abundances among non-zero cells for each taxon (`rel.abund.1`). If mode = 'parametric', the function will also return the estimated parameters of the generalized gamma distribution (`mu.est`, `sigma.est`, and `Q.est`).
+
+## Modify the Fitted MIDASim Model
+The function MIDASim.modify() sets up quantities required to simulate data using MIDAS. This function also allows users to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
+
+### Non-Parametric Mode
+
+```{r}
+count.ibd.modified = MIDASim.modify(count.ibd.setup, 
+                                   lib.size = NULL,
+                                   mean.rel.abund = NULL,
+                                   gengamma.mu = NULL,
+                                   sample.1.prop = NULL,
+                                   taxa.1.prop = NULL)
+```
+
+### Parametric Mode
+```{r}
+count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param, 
+                                   lib.size = NULL,
+                                   mean.rel.abund = NULL,
+                                   gengamma.mu = NULL,
+                                   sample.1.prop = NULL,
+                                   taxa.1.prop = NULL)
+```
+
+## Simulate Microbiome Data with the fitted MIDAS Model
+The function MIDASim() takes the quantities obtained from MIDASim.modify() and simulates microbiome data. The output is comprised of the simulated 0/1 (presence-absence) data, `sim_rel`, the table of relative abundances, and `sim_count`, the table of count data.
+
+### Non-Parametric Mode
+```{r}
+simulated.data = MIDASim(count.ibd.modified)
+summary(simulated.data)
+```
+
+### Parametric Mode
+```{r}
+simulated.data_param = MIDASim(count.ibd.modified_param)
+summary(simulated.data_param)
+```
+## Export Simulated Data
+The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
+```{r}
+# Save ASVs table (simulated counts)
+write.table(simulated.data$sim_count, 
+            file = "simulation_studies/MIDASim/simulatedMIDASim_ASVs_table.tsv", 
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = TRUE, 
+            col.names = NA)
+
+write.table(simulated.data_param$sim_count, 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv",
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = TRUE, 
+            col.names = NA)
+
+```
+
+```{r}
+# Assign Sample IDs
+rownames(simulated.data$sim_01) <- paste0("Sample", 1:146)
+rownames(simulated.data$sim_rel) <- paste0("Sample", 1:146)
+rownames(simulated.data$sim_count) <- paste0("Sample", 1:146)
+
+rownames(simulated.data_param$sim_01) <- paste0("Sample", 1:146)
+rownames(simulated.data_param$sim_rel) <- paste0("Sample", 1:146)
+rownames(simulated.data_param$sim_count) <- paste0("Sample", 1:146)
+
+# Create metadata table
+meta <- data.frame(sampleid = rownames(simulated.data$sim_count),
+                   group = sample(c("Healthy", "Disease"), 146, replace = TRUE))
+
+meta_param <- data.frame(sampleid = rownames(simulated.data_param$sim_count),
+                   group = sample(c("Healthy", "Disease"), 146, replace = TRUE))
+
+# Save metadata
+write.table(meta, 
+            file = "simulation_studies/MIDASim/simulatedMIDASim_meta.tsv", 
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = FALSE,
+            col.names = TRUE)
+
+write.table(meta_param, 
+            file = "simulation_studies/MIDASim_param//simulatedMIDASim_param_meta.tsv", 
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = FALSE,
+            col.names = TRUE)
+```
+
