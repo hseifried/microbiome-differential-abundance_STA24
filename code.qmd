@@ -433,7 +433,8 @@ names(unfilt_results) <- hackathon_study_ids
 
 This section handles the reading of ASV (Amplicon Sequence Variant) tables and associated metadata for each study. The `Read_study_table` function is used to read the ASV table and metadata (grouping) files. It ensures that the number of samples in the ASV table matches the number of entries in the grouping metadata. If there is a mismatch, the ASV table is filtered to retain only the samples that match in both files.
 
-Two types of ASV tables are read: - **Rare ASV table**: Contains the rarefied ASVs - **Non-rare ASV table**: Contains the full set of ASVs These tables are stored in the lists `filt_study_tab` and `unfilt_study_tab` for filtered and unfiltered data, respectively. The resulting ASV tables for each study are saved to files for later use.
+Two types of ASV tables are read: - **Rare ASV table**: Contains the rarefied ASVs, where the rarefied read depth was taken to be the lowest read depth of any sample in the dataset over 2000 reads (with samples below this
+threshold discarded). - **Non-rare ASV table**: Contains the full set of ASVs These tables are stored in the lists `filt_study_tab` and `unfilt_study_tab` for filtered and unfiltered data, respectively. The resulting ASV tables for each study are saved to files for later use.
 
 ```{r}
 Read_study_table <- function(address, grp_address){
@@ -520,12 +521,10 @@ for (study in hackathon_study_ids){
   }else{
       unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""),
                                                                  paste("Studies", "/", study, "/",grp_file_name, sep=""))
-      unfilt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""),
+      unfilt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table_rare.tsv", sep=""),
                                                               paste("Studies", "/", study,"/",grp_file_name, sep=""))
   }
 }
-
-############# is unfilt and filt supposed to be the same at this point?
 
 saveRDS(unfilt_study_tab, "data/unfilt_study_tab.RDS")
 saveRDS(filt_study_tab, "data/filt_study_tab.RDS")
@@ -711,6 +710,8 @@ print("Unfiltered:")
 unfilt_community_metrics <- Calc_Other_community_metrics(unfilt_study_tab)
 
 unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab, unfilt_tab = unfilt_study_tab)
+
+##### zero because filt and unfilt_tabs are the same?!!
 ```
 The calculated metrics are converted into structured tables for easier manipulation and visualization. We process both rarefied and non-rarefied datasets into numeric matrices.
 ```{r cal_dataset_char}
@@ -864,7 +865,7 @@ rownames(hackathon_metadata_filt) <- hackathon_metadata_filt$Dataset
 dataset_sample_sizes <- sapply(filt_study_tab$nonrare, ncol)
 hackathon_metadata_filt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_filt)])
 
-#load in permanova results from atichsons distance with a 1 pseudocount
+#load in permanova results from aitchisons distance with a 1 pseudocount
 aitchison_permanova <- read.table("data/aitchison_permanova_results.tsv",
                                   header = TRUE, 
                                   sep = "\t", 
@@ -876,7 +877,7 @@ hackathon_metadata_filt$R.squared <- aitchison_permanova[rownames(hackathon_meta
 # log r2 values for visualization purposes
 hackathon_metadata_filt$log_R.squared <- log(hackathon_metadata_filt$R.squared)
 
-## attach other dataset statistics that we calculated above
+## attach other data set statistics that we calculated above
 sort_filt_nonrare_metrics_df <- filt_nonrare_metrics_df[rownames(hackathon_metadata_filt),,drop=F]
 hackathon_metadata_filt$Sparsity <- sort_filt_nonrare_metrics_df[,"Sparsity"]
 hackathon_metadata_filt$Richness <- sort_filt_nonrare_metrics_df[,"Median Richness"]
