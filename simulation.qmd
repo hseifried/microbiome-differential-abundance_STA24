@@ -17,13 +17,15 @@ setwd("~/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-micr
 #vignette("MIDASim_vignette", package = "MIDASim")
 library(MIDASim)
 library(HMP2Data)
+library(dplyr)
 ```
 
-# MIDASim
+# Create a ASV Table and Metadata with MIDASim
 
 The MIDASim package (v0.1.0) implements the MIcrobiome DAta Simulator functions that simulate realistic microbiome data, maintaining the distributional and taxon-taxon correlation of a template microbiome datase. Users may also change the parameter setup in the model to introduce \`\`effect'' to facilitate simulation.
 
 ## Get Training Data
+
 Using a filtered microbiome dataset of patients with IBD(Inflammatory Bowel Disease) in Human Microbiome Project 2 (HMP2) (https://github.com/mengyu-he/MIDASim/tree/master or Lloyd-Price, J., Arze, C., Ananthakrishnan, A.N. et al. Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases. Nature 569, 655–662 (2019). https://doi.org/10.1038/s41586-019-1237-9.) The data can be directly loaded through:
 
 ```{r}
@@ -66,12 +68,15 @@ Denote the simulated relative abundance for i-th subject and j-th taxon as $\t
 We estimate the three parameters ($\mu_j, \sigma_j, \omega_j$) in MIDASim.setup() using the relative abundances $\pi_j$ in the template.
 
 To fit MIDASim in parametric mode to the count.ibd data, use the following command:
+
 ```{r}
 count.ibd.setup_param = MIDASim.setup(otu.tab = count.ibd, mode = 'parametric')
 ```
+
 The returned values of MIDASim.setup() include the estimated tetrachoric correlation of observed presence-absence data (`tetra.corr`), the estimated Pearson correlation of observed relative abundances (`corr.rel.corrected`), the proportion of non-zero cells for each taxon (`taxa.1.prop`), the proportion of non-zero cells for each subject (`sample.1.prop`), the observed mean relative abundances of each taxon (`mean.rel.abund`), and the observed relative abundances among non-zero cells for each taxon (`rel.abund.1`). If mode = 'parametric', the function will also return the estimated parameters of the generalized gamma distribution (`mu.est`, `sigma.est`, and `Q.est`).
 
 ## Modify the Fitted MIDASim Model
+
 The function MIDASim.modify() sets up quantities required to simulate data using MIDAS. This function also allows users to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
 
 ### Non-Parametric Mode
@@ -86,6 +91,7 @@ count.ibd.modified = MIDASim.modify(count.ibd.setup,
 ```
 
 ### Parametric Mode
+
 ```{r}
 count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param, 
                                    lib.size = NULL,
@@ -96,21 +102,27 @@ count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param,
 ```
 
 ## Simulate Microbiome Data with the fitted MIDAS Model
+
 The function MIDASim() takes the quantities obtained from MIDASim.modify() and simulates microbiome data. The output is comprised of the simulated 0/1 (presence-absence) data, `sim_rel`, the table of relative abundances, and `sim_count`, the table of count data.
 
 ### Non-Parametric Mode
+
 ```{r}
 simulated.data = MIDASim(count.ibd.modified)
 summary(simulated.data)
 ```
 
 ### Parametric Mode
+
 ```{r}
 simulated.data_param = MIDASim(count.ibd.modified_param)
 summary(simulated.data_param)
 ```
+
 ## Export Simulated Data
+
 The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
+
 ```{r}
 # Save ASVs table (simulated counts)
 write.table(simulated.data$sim_count, 
@@ -155,10 +167,94 @@ write.table(meta,
             col.names = TRUE)
 
 write.table(meta_param, 
-            file = "simulation_studies/MIDASim_param//simulatedMIDASim_param_meta.tsv", 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_meta.tsv", 
             sep = "\t", 
             quote = FALSE, 
             row.names = FALSE,
             col.names = TRUE)
 ```
 
+
+# Create a Taxonomy Table
+## Merge ASV counts with taxonomic information
+We need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
+```{r}
+# Get the simulated ASV counts
+asv_df <- t(as.data.frame(simulated.data$sim_count))
+param_asv_df <-  t(as.data.frame(simulated.data_param$sim_count))
+
+# Get the taxonomy information (Genus level)
+data("IBD16S_tax")
+taxa_info <- as.data.frame(IBD16S_tax)  
+taxa_info$ASV <- rownames(taxa_info)  
+
+all(colnames(simulated.data$sim_count) %in% rownames(IBD16S_tax))
+```
+
+```{r}
+# Merge the ASV counts with the full taxonomy information
+asv_with_taxonomy <- merge(asv_df, 
+                           taxa_info, 
+                           by.x = "row.names", 
+                           by.y = "ASV", 
+                           all.x = TRUE)
+
+asv_param_with_taxonomy <- merge(param_asv_df, 
+                                 taxa_info, 
+                                 by.x = "row.names", 
+                                 by.y = "ASV", 
+                                 all.x = TRUE)
+```
+
+## Aggregate the Counts by Genus
+```{r}
+genus_table_taxonomy <- asv_with_taxonomy %>%
+  mutate(`#OTU ID` = paste("k__", Kingdom, 
+                           "._.p__", Phylum, 
+                           "._.c__", Class, 
+                           "._.o__", Order, 
+                           "._.f__", Family, 
+                           "._.g__", Genus, 
+                           sep = "")) %>%
+  select(`#OTU ID`, starts_with("Sample"))
+
+genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
+  mutate(`#OTU ID` = paste("k__", Kingdom, 
+                           "._.p__", Phylum, 
+                           "._.c__", Class, 
+                           "._.o__", Order, 
+                           "._.f__", Family, 
+                           "._.g__", Genus, 
+                           sep = "")) %>%
+  select(`#OTU ID`, starts_with("Sample"))
+
+```
+
+## Export Genus Table
+```{r}
+write.table(genus_table_taxonomy,
+            file = "simulation_studies/MIDASim/simulatedMIDASim_genus_table.tsv",
+            sep = "\t", 
+            quote = FALSE,
+            row.names = FALSE, 
+            col.names = TRUE)
+
+write.table(genus_table_taxonomy_param,
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_genus_table.tsv",
+            sep = "\t", 
+            quote = FALSE,
+            row.names = FALSE, 
+            col.names = TRUE)
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
+
+```{r}
+
+```
