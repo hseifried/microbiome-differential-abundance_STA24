@@ -1,0 +1,146 @@
+%% This BibTeX bibliography file was created using BibDesk.
+%% https://bibdesk.sourceforge.io/
+
+@article{nearing2022microbiome,
+  title={Microbiome differential abundance methods produce different results across 38 datasets},
+  author={Nearing, Jacob T and Douglas, Gavin M and Hayes, Molly G and MacDonald, Jocelyn and Desai, Dhwani K and Allward, Nicole and Jones, Casey MA and Wright, Robyn J and Dhanani, Akhilesh S and Comeau, Andr{\'e} M and others},
+  journal={Nature communications},
+  volume={13},
+  number={1},
+  pages={342},
+  year={2022},
+  publisher={Nature Publishing Group UK London}
+}
+
+%importance of heat maps
+@article{ryan2020heatmaps,
+  author = {Ryan, M. and Stucky, M. and Wakefield, C. and Melott, J. and Akbani, R. and Weinstein, J. and Broom, B.},
+  title = {Interactive clustered heat map builder: an easy web-based tool for creating sophisticated clustered heat maps},
+  journal = {F1000research},
+  year = {2020},
+  volume = {8},
+  pages = {1750},
+  doi = {10.12688/f1000research.20590.2}
+}
+
+%heatmaps
+@article{ryan2019heatmaps,
+  author = {Ryan, M. and Stucky, M. and Wakefield, C. and Melott, J. and Akbani, R. and Weinstein, J. and Broom, B.},
+  title = {Interactive clustered heat map builder: an easy web-based tool for creating sophisticated clustered heat maps},
+  journal = {F1000research},
+  year = {2019},
+  volume = {8},
+  pages = {1750},
+  doi = {10.12688/f1000research.20590.1}
+}
+
+%choice of seq technology and region of genome influence results
+@article{matsuo2021resultinfluence,
+  author = {Matsuo, Y. and Komiya, S. and Yasumizu, Y. and Yasuoka, Y. and Mizushima, K. and Takagi, T. and Kryukov, K. and Fukuda, A. and Morimoto, Y. and Naito, Y. and Okada, H. and Bono, H. and Nakagawa, S. and Hirota, K.},
+  title = {Full-length 16s rrna gene amplicon analysis of human gut microbiota using minion™ nanopore sequencing confers species-level resolution},
+  journal = {BMC Microbiology},
+  year = {2021},
+  volume = {21},
+  issue = {1},
+  doi = {10.1186/s12866-021-02094-5}
+}
+
+@article{singer2016resultinfluence,
+  author = {Singer, E. and Bushnell, B. and Coleman‐Derr, D. and Bowman, B. and Bowers, R. and Levy, A. and Gies, E. and Cheng, J. and Copeland, A. and Klenk, H. and Hallam, S. and Hugenholtz, P. and Tringe, S. and Woyke, T.},
+  title = {High-resolution phylogenetic microbial community profiling},
+  journal = {The Isme Journal},
+  year = {2016},
+  volume = {10},
+  issue = {8},
+  pages = {2020-2032},
+  doi = {10.1038/ismej.2015.249}
+}
+
+%complex datasets
+@article{shah2010complexdatasets,
+  author = {Shah, N. and Tang, H. and Doak, T. and Ye, Y.},
+  title = {Comparing bacterial communities inferred from 16s rrna gene sequencing and shotgun metagenomics},
+  year = {2010},
+  pages = {165-176},
+  doi = {10.1142/9789814335058_0018}
+}
+
+@article{teng2018complexdatasets,
+  author = {Teng, F. and Nair, S. and Zhu, P. and Li, S. and Huang, S. and Li, X. and Xu, J. and Yang, F.},
+  title = {Impact of dna extraction method and targeted 16s-rrna hypervariable region on oral microbiota profiling},
+  journal = {Scientific Reports},
+  year = {2018},
+  volume = {8},
+  issue = {1},
+  doi = {10.1038/s41598-018-34294-x}
+}
+
+%careful choices of data tools
+@article{matchado2023carefulchoices,
+  author = {Matchado, M.},
+  title = {On the limits of 16s rrna gene-based metagenome prediction and functional profiling},
+  year = {2023},
+  doi = {10.1101/2023.11.07.564315}
+}
+
+
+%importance of right tool choices and complexity of microbiome data
+@article{banerjee2019,
+  author = {Banerjee, K. and Zhao, N. and Srinivasan, A. and Xue, L. and Hicks, S. and Middleton, F. and Wu, R. and Zhan, X.},
+  title = {An adaptive multivariate two-sample test with application to microbiome differential abundance analysis},
+  journal = {Frontiers in Genetics},
+  year = {2019},
+  volume = {10},
+  doi = {10.3389/fgene.2019.00350}
+}
+
+@article{calgaro2020,
+  author = {Calgaro, M. and Romualdi, C. and Waldron, L. and Risso, D. and Vitulo, N.},
+  title = {Assessment of statistical methods from single cell, bulk rna-seq, and metagenomics applied to microbiome data},
+  journal = {Genome Biology},
+  year = {2020},
+  volume = {21},
+  issue = {1},
+  doi = {10.1186/s13059-020-02104-1}
+}
+
+@article{cappellato2022,
+  author = {Cappellato, M. and Baruzzo, G. and Camillo, B.},
+  title = {Investigating differential abundance methods in microbiome data: a benchmark study},
+  journal = {Plos Computational Biology},
+  year = {2022},
+  volume = {18},
+  issue = {9},
+  pages = {e1010467},
+  doi = {10.1371/journal.pcbi.1010467}
+}
+
+%comparison of DA methods important
+@article{wallen2021,
+  author = {Wallen, Z.},
+  title = {Comparison study of sixteen differential abundance testing methods using two large parkinson disease gut microbiome datasets},
+  year = {2021},
+  doi = {10.1101/2021.02.24.432717}
+}
+
+
+%normalization techniques
+@article{weiss2017,
+  author = {Weiss, S. and Xu, Z. and Peddada, S. and Almasi‐Hashiani, A. and Bittinger, K. and González, A. and Lozupone, C. and Zaneveld, J. and Vázquez-Baeza, Y. and Birmingham, A. and Hyde, E. and Knight, R.},
+  title = {Normalization and microbial differential abundance strategies depend upon data characteristics},
+  journal = {Microbiome},
+  year = {2017},
+  volume = {5},
+  issue = {1},
+  doi = {10.1186/s40168-017-0237-y}
+}
+
+@article{baruzzo2022,
+  author = {Baruzzo, G. and Patuzzi, I. and Camillo, B.},
+  title = {Beware to ignore the rare: how imputing zero-values can improve the quality of 16s rrna gene studies results},
+  journal = {BMC Bioinformatics},
+  year = {2022},
+  volume = {22},
+  issue = {S15},
+  doi = {10.1186/s12859-022-04587-0}
+}
