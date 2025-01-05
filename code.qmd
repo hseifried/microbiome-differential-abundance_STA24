@@ -1257,3 +1257,64 @@ print("Unfiltered")
 sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
 
 ```
+
+## Time Analysis
+
+A function reads in the number of seconds it took for the different DA tools to process the filtered and non-filtered results. 
+```{r}
+read_times <- function(results_type, hackathon_study_ids) {
+  time_df <- list()
+  for (study in hackathon_study_ids) {
+    path <- file.path("Studies/", study, results_type, "time_file.txt" ) 
+    if (!file.exists(path)) {
+      warning(paste("File not found for study:", study))
+      next
+    }
+    lines <- readLines(path)
+
+    tools <- c()
+    times <- c()
+
+    for (line in lines) {
+      match <- regexec("^(.*?) took\\s+(\\d+)\\s+seconds", line)
+      extracted <- regmatches(line, match)
+  
+      if (length(extracted[[1]]) > 0) {
+        tools <- c(tools, extracted[[1]][2])  # Add tool name
+        times <- c(times, as.numeric(extracted[[1]][3]))  # Add time as numeric
+      }
+    }
+    time_df[[study]] <- data.frame(Tool = tools, TimeInSeconds = times, stringsAsFactors = FALSE)
+  }
+ 
+  return(time_df)
+}
+
+times_No_filt <- read_times("No_filt_Results", hackathon_study_ids)
+times_Filt <- read_times("Fix_Results_0.1", hackathon_study_ids)
+
+# visualize as bar plots
+# No filter
+combined_times_No_filt <- do.call(rbind, lapply(names(times_No_filt), function(study) {
+  cbind(Study = study, times_No_filt[[study]])
+}))
+combined_times_No_filt$TimeInSeconds <- ifelse(combined_times_No_filt$TimeInSeconds == 0, 1, combined_times_No_filt$TimeInSeconds) # set 0 to 1
+
+ggplot(combined_times_No_filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Unfiltered)", x = "Tool", y = "Time (s, log scale)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  scale_y_log10()
+
+# Filter
+combined_times_Filt <- do.call(rbind, lapply(names(times_Filt), function(study) {
+  cbind(Study = study, times_Filt[[study]])
+}))
+combined_times_Filt$TimeInSeconds <- ifelse(combined_times_Filt$TimeInSeconds == 0, 1, combined_times_Filt$TimeInSeconds) # set 0 to 1
+
+ggplot(combined_times_Filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Filtered)", x = "Tool", y = "Time (s, log scale)") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +
+  scale_y_log10()
+```
