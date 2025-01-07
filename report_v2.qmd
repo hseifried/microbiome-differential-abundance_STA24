@@ -49,7 +49,34 @@ The resources (code and data) referenced in the paper are accessible via: - **Co
 
 For this project we decided to recreate the first two figures from the paper but add simulated data to get a more robust baseline to compare the performance of widely used DA tools, including ANCOM, DESeq2, edgeR, limma, and the Wilcoxon test, to each dataset.
 
-15 datasets we used had been preprocessed in the original paper and were available to us in table format with ASV abundances. Rarefied tables for the datasets were also available. [GitHub](https://github.com/sta426hs2024/project-microbiome-da/blob/64cd06ac35b791467076605f8c0c76fd06515280/Studies.zip)
+## Data selection
+
+15 of the datasets we used had been preprocessed in the original paper and were available to us in table format with ASV abundances. Rarefied tables for the datasets were also available. [GitHub](https://github.com/sta426hs2024/project-microbiome-da/blob/64cd06ac35b791467076605f8c0c76fd06515280/Studies.zip)
+
+The datasets used in this analysis represent a diverse range of environments and sample types, spanning soil, marine, freshwater, and human-associated microbiomes. The sequencing method used to generate the datasets is primarily Illumina-based, with HiSeq and MiSeq platforms being utilized for 16S rRNA gene sequencing across various environmental and human-associated samples.
+
+The 15 datasets we selected are listed in the following table:
+
+| Study Name | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth | Description |
+|-----------|-----------|-----------|-----------|-----------|-----------|-----------|
+| ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 | Samples from Toronto and San Diego office spaces |
+| ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 | Water samples from Arctic lake and a watershed |
+| art_scher | Human | RA | 59 | V4 | 65455 | Stool samples from rheumatoid arthritis patients |
+| asd_son | Human | ASD | 102 | V1-V2 | 4781.5 | Stool samples from neurotypical and autistic subjects |
+| Blueberry | Soil | Blueberry | 36 | V4-V5 | 7171.5 | Soil samples from blueberry agricultural sites |
+| cdi_schubert | Human | C. diff | 103 | V4 | 6220 | Stool samples from Clostridioides difficile infections |
+| crc_zeller | Human | CC | 136 | V4 | 4781.5 | Stool samples from colorectal cancer patients |
+| edd_singh | Human | Inf | 46 | V1-V2 | 3272 | Stool samples from infection studies |
+| hiv_noguerajulian | Human | HIV | 102 | V1-V2 | 6220 | Stool samples from HIV-positive subjects |
+| ibd_papa | Human | IBD | 136 | V4 | 7171.5 | Stool samples from inflammatory bowel disease patients |
+| MALL | Human | ALL | 136 | V4 | 6220 | Stool samples from pediatric acute lymphoblastic leukemia patients |
+| ob_goodrich | Human | OB | 136 | V4 | 3272 | Stool samples from obese individuals |
+| par_scheperjans | Human | Par | 136 | V4 | 4781.5 | Stool samples from Parkinson's disease patients |
+| sw_sed_detender | Marine | Sediment | 102 | V4 | 6220 | Marine sediment samples from various regions |
+| wood_plastic_kesy | Marine | Plastic | 36 | V4-V5 | 4781.5 | Marine plastic debris microbiomes |
+
+The folder structure was organized as follows:\
+`…/project-microbiome-da/Studies/study_name/...`
 
 ## Differential Abundance Testing
 
@@ -79,9 +106,45 @@ Total sum scaling normalization is applied to the feature table. An unpaired Wel
 
 Wilcoxon rank-sum tests are applied to each feature to compare specified sample groupings. CLR transformed abundances as well as raw feature abundances are tested.
 
-After preparing the data, we can compare the numbers of significant ASVs between tools. This workflow we describe in the following sections as chunks of code with explanations throughout. We start with the simulation of the additional data sets and then describe the analysis and creation of the figures.
+### Pipeline and Scripts
 
-## Directory Setup
+The analysis pipelines and associated scripts were adapted from the provided GitHub repository. A new **"scripts"** folder was created under the main project directory to house custom scripts for running and managing the tools.
+
+#### Scripts Overview
+
+-   **`run_all.sh`**
+    -   Runs all selected tools on all datasets under two conditions: **No filtering** (`no_filt_Results` folder; 0% prevalence filter) and **Filtered** (`Fix_Results_0.1` folder; 10% prevalence filter)
+    -   Rarefaction depth: 2000
+-   **`cp_metadata_to_meta.sh`**
+    -   Standardizes metadata file names (`study_metadata.tsv` to `study_meta.tsv`) for compatibility
+-   **`origdata_to_data.sh`**
+    -   Reduces the data downloaded to include only the studies and tools used in this project
+
+### Execution Environment
+
+All analyses were conducted within a Docker environment to ensure reproducibility and compatibility: - **Docker Image**: [dockerdkd/hackathon2021](https://hub.docker.com/r/dockerdkd/hackathon2021) - Further instructions were available on the [project wiki](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/wiki/Run-multiple-DA-tools-on-datasets-using-Docker-Image) website
+
+Commands used to manage execution: - **Run pipelines**: `./run_all.sh` - **Track total time**: `bash chmod u+x scripts/total_time.sh ./scripts/total_time.sh`\`
+
+### Results Organization
+
+The results for each dataset were organized into two main subfolders: - **no_filt_Results**: contains results generated without applying any prevalence filtering (0%) - **Fix_Results_0.1**: contains results generated with a 10% prevalence filter
+
+Within each of these subfolders, results were stored tool-wise: `…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`
+
+Each dataset directory therefore included the following: - **Results Files**: a `tool_results.tsv` file for each tool used in the analysis - **Timing Information**: a \`time_file.txt file documenting the execution time for each tool, including preprocessing and filtering steps
+
+This systematic organization facilitated comparisons across tools and datasets under different conditions.
+
+### Performance
+
+The entire analysis pipeline, which included running all selected differential abundance tools across all datasets, was completed in approximately 30,044 seconds, equivalent to roughly 8.5 hours. This computation was performed on a Linux Ubuntu 20.04 LTS system equipped with a modern CPU featuring 8 cores. To maximize efficiency, the `parallel` command was utilized, enabling the workload to be distributed across multiple cores for concurrent execution.
+
+By leveraging the provided Docker environment, the analysis pipelines could be run seamlessly without the need for individual tool installations. The execution time recorded in the `time_file.txt` files for each dataset provided a detailed breakdown of the processing duration for each tool, including preprocessing and filtering steps. This efficient setup ensured a streamlined workflow while maintaining consistency and reproducibility across all analyses.
+
+After preparing the data, we can compare the numbers of significant hits between tools. This workflow we describe in the following sections as chunks of code with explanations throughout. We start with the simulation of the additional data sets and then describe the analysis and creation of the figures.
+
+### Directory Setup
 
 Establish the root directory for the project, ensuring all data files are in the correct path.
 
@@ -90,7 +153,7 @@ Establish the root directory for the project, ensuring all data files are in the
 knitr::opts_knit$set(root.dir = "/Users/maurin/LetureHS24/Project/")
 ```
 
-## Install and Load Libraries
+### Install and Load Libraries
 
 We start by loading all essential packages for the simulations, data processing and visualizations done in this project.
 
@@ -113,19 +176,19 @@ library(gridExtra)
 library(ggplot2)
 ```
 
-## Simulating microbiome data with MIDASim
+### Simulating microbiome data with MIDASim
 
-The MIDASim package (v0.1.0) was used to simulate a microbiome dataset. The model can be used in non-parametric, which uses a rank-based approach, or parametric mode, which uses a three-parameter distribution, allowing users to manually change the parameters. We tried both and chose to use the latter in case we had enough time to add more simulated datasets with different parameters .
+The MIDASim package (v0.1.0) was used to simulate a microbiome dataset. The model can be used in non-parametric, which uses a rank-based approach, or parametric mode, which uses a three-parameter gamma distribution, allowing users to manually change the parameters. We tried both and chose to use the latter in case we had enough time to add more simulated datasets with different parameters.
 
-### Get Training Data
+#### Get Training Data
 
-Using a filtered microbiome dataset of patients with IBD(Inflammatory Bowel Disease) in Human Microbiome Project 2 (HMP2) (https://github.com/mengyu-he/MIDASim/tree/master or Lloyd-Price, J., Arze, C., Ananthakrishnan, A.N. et al. Multi-omics of the gut microbial ecosystem in inflammatory bowel diseases. Nature 569, 655–662 (2019). https://doi.org/10.1038/s41586-019-1237-9.) The data can be directly loaded through:
+A microbiome dataset of patients with Inflammatory Bowel Disease (IBD) was used as a template dataset (HMP2): [GitHub](https://github.com/mengyu-he/MIDASim/tree/master%20or%20Lloyd-Price,%20J.,%20Arze,%20C.,%20Ananthakrishnan,%20A.N.%20et%20al.%20Multi-omics%20of%20the%20gut%20microbial%20ecosystem%20in%20inflammatory%20bowel%20diseases.%20Nature%20569,%20655–662%20(2019).%20https://doi.org/10.1038/s41586-019-1237-9.). The data can be directly loaded through:
 
 ```{r ibd_data}
 data("count.ibd")
 ```
 
-This HMP2 data were modified through package HMP2Data on Bioconductor by filtering out samples with library sizes smaller than 3000 and taxa that appear in less than 2 samples. The filtered data have 146 rows (samples) and 614 columns (taxa).
+Samples with library sizes smaller than 3000 and taxa that appear in less than 2 samples are filtered out.
 
 ```{r ibd_data2}
 IBD16S()
@@ -136,21 +199,9 @@ count.ibd = count.ibd[, colSums(count.ibd>0)>1]
 dim(count.ibd)
 ```
 
-### Setup the MIDASim model
+#### Setup the MIDASim model
 
 The function MIDASim.setup() fits the underlying MIDASim model and extracts information from the template data and returns the estimated parameters for microbiome simulation. MIDASim offers two modeling options for relative abundances: nonparametric and parametric. Both approaches utilize a two-stage procedure in which the first stage models the presence-absence relationship between taxa and the second stage models the non-zero values in the microbiome community. These two approaches differ by the way how the second stage marginal distributions are modeled. The nonparametric approach generates data that resemble the template data better than the parametric approach. However, the parametric approach offers modifications of the template data in more controlled way.
-
-#### Non-Parametric Mode
-
-In nonparametric mode (the default), a rank based approach is used to obtain the relative abundances for taxa that are considered to be non-zero in the simulated data.
-
-To fit MIDASim with nonparametric mode to the count.ibd data, use the following command:
-
--   `n.break.ties` specifies the number of replicates used to break ties when ranking relative abundances for each taxon (default = 100)
-
-```{r ibd_data3}
-count.ibd.setup = MIDASim.setup(otu.tab = count.ibd, mode = 'nonparametric', n.break.ties = 10)
-```
 
 #### Parametric Mode
 
@@ -172,19 +223,6 @@ The returned values of MIDASim.setup() include the estimated tetrachoric correla
 
 The function MIDASim.modify() sets up quantities required to simulate data using MIDAS. This function also allows users to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
 
-#### Non-Parametric Mode
-
-```{r non-parametric_mode}
-count.ibd.modified = MIDASim.modify(count.ibd.setup, 
-                                   lib.size = NULL,
-                                   mean.rel.abund = NULL,
-                                   gengamma.mu = NULL,
-                                   sample.1.prop = NULL,
-                                   taxa.1.prop = NULL)
-```
-
-#### Parametric Mode
-
 ```{r parametric_mode2}
 count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param, 
                                    lib.size = NULL,
@@ -194,37 +232,21 @@ count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param,
                                    taxa.1.prop = NULL)
 ```
 
-### Simulate Microbiome Data with the fitted MIDAS Model
+#### Simulate Microbiome Data with the fitted MIDAS Model
 
 The function MIDASim() takes the quantities obtained from MIDASim.modify() and simulates microbiome data. The output is comprised of the simulated 0/1 (presence-absence) data, `sim_rel`, the table of relative abundances, and `sim_count`, the table of count data.
-
-#### Non-Parametric Mode
-
-```{r non-parametric_mode2}
-simulated.data = MIDASim(count.ibd.modified)
-summary(simulated.data)
-```
-
-#### Parametric Mode
 
 ```{r parametric_mode3}
 simulated.data_param = MIDASim(count.ibd.modified_param)
 summary(simulated.data_param)
 ```
 
-### Export Simulated Data
+#### Export Simulated Data
 
 The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
 
 ```{r eport_sim_data}
 # Save ASVs table (simulated counts)
-write.table(simulated.data$sim_count, 
-            file = "simulation_studies/MIDASim/simulatedMIDASim_ASVs_table.tsv", 
-            sep = "\t", 
-            quote = FALSE, 
-            row.names = TRUE, 
-            col.names = NA)
-
 write.table(simulated.data_param$sim_count, 
             file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv",
             sep = "\t", 
@@ -236,29 +258,15 @@ write.table(simulated.data_param$sim_count,
 
 ```{r assign_id}
 # Assign Sample IDs
-rownames(simulated.data$sim_01) <- paste0("Sample", 1:146)
-rownames(simulated.data$sim_rel) <- paste0("Sample", 1:146)
-rownames(simulated.data$sim_count) <- paste0("Sample", 1:146)
-
 rownames(simulated.data_param$sim_01) <- paste0("Sample", 1:146)
 rownames(simulated.data_param$sim_rel) <- paste0("Sample", 1:146)
 rownames(simulated.data_param$sim_count) <- paste0("Sample", 1:146)
 
 # Create metadata table
-meta <- data.frame(sampleid = rownames(simulated.data$sim_count),
-                   group = sample(c("Healthy", "Disease"), 146, replace = TRUE))
-
 meta_param <- data.frame(sampleid = rownames(simulated.data_param$sim_count),
                    group = sample(c("Healthy", "Disease"), 146, replace = TRUE))
 
 # Save metadata
-write.table(meta, 
-            file = "simulation_studies/MIDASim/simulatedMIDASim_meta.tsv", 
-            sep = "\t", 
-            quote = FALSE, 
-            row.names = FALSE,
-            col.names = TRUE)
-
 write.table(meta_param, 
             file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_meta.tsv", 
             sep = "\t", 
@@ -267,9 +275,9 @@ write.table(meta_param,
             col.names = TRUE)
 ```
 
-## Create a Taxonomy Table
+### Create a Taxonomy Table
 
-### Merge ASV counts with taxonomic information
+#### Merge ASV counts with taxonomic information
 
 We need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
 
@@ -288,12 +296,6 @@ all(colnames(simulated.data$sim_count) %in% rownames(IBD16S_tax))
 
 ```{r create_taxtab2}
 # Merge the ASV counts with the full taxonomy information
-asv_with_taxonomy <- merge(asv_df, 
-                           taxa_info, 
-                           by.x = "row.names", 
-                           by.y = "ASV", 
-                           all.x = TRUE)
-
 asv_param_with_taxonomy <- merge(param_asv_df, 
                                  taxa_info, 
                                  by.x = "row.names", 
@@ -301,19 +303,9 @@ asv_param_with_taxonomy <- merge(param_asv_df,
                                  all.x = TRUE)
 ```
 
-### Aggregate the Counts by Genus
+#### Aggregate the Counts by Genus
 
 ```{r create_taxtab3}
-genus_table_taxonomy <- asv_with_taxonomy %>%
-  mutate(`#OTU ID` = paste("k__", Kingdom, 
-                           "._.p__", Phylum, 
-                           "._.c__", Class, 
-                           "._.o__", Order, 
-                           "._.f__", Family, 
-                           "._.g__", Genus, 
-                           sep = "")) %>%
-  select(`#OTU ID`, starts_with("Sample"))
-
 genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
   mutate(`#OTU ID` = paste("k__", Kingdom, 
                            "._.p__", Phylum, 
@@ -326,16 +318,9 @@ genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
 
 ```
 
-### Export Genus Table
+#### Export Genus Table
 
 ```{r export_genustab}
-write.table(genus_table_taxonomy,
-            file = "simulation_studies/MIDASim/simulatedMIDASim_genus_table.tsv",
-            sep = "\t", 
-            quote = FALSE,
-            row.names = FALSE, 
-            col.names = TRUE)
-
 write.table(genus_table_taxonomy_param,
             file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_genus_table.tsv",
             sep = "\t", 
@@ -348,88 +333,11 @@ write.table(genus_table_taxonomy_param,
 
 This concludes the simulations done for this project and we proceed with the analysis of the datasets and the comparison between different tools.
 
-## Dataset Selection and Preparation
-
-The datasets used in this analysis represent a diverse range of environments and sample types, spanning soil, marine, freshwater, and human-associated microbiomes. The data were obtained from the **"Studies"** folder of the FigShare repository, which included microbiome datasets processed using various sequencing technologies, 16S rRNA regions, and bioinformatics pipelines.
-
-The sequencing method used in this project is primarily Illumina-based, with HiSeq and MiSeq platforms being utilized for 16S rRNA gene sequencing across various environmental and human-associated samples.
-
-The 16 selected datasets for this project include:
-
-| Study Name | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth | Description |
-|-----------|-----------|-----------|-----------|-----------|-----------|-----------|
-| ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 | Samples from Toronto and San Diego office spaces |
-| ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 | Water samples from Arctic lake and a watershed |
-| art_scher | Human | RA | 59 | V4 | 65455 | Stool samples from rheumatoid arthritis patients |
-| asd_son | Human | ASD | 102 | V1-V2 | 4781.5 | Stool samples from neurotypical and autistic subjects |
-| Blueberry | Soil | Blueberry | 36 | V4-V5 | 7171.5 | Soil samples from blueberry agricultural sites |
-| cdi_schubert | Human | C. diff | 103 | V4 | 6220 | Stool samples from Clostridioides difficile infections |
-| crc_zeller | Human | CC | 136 | V4 | 4781.5 | Stool samples from colorectal cancer patients |
-| edd_singh | Human | Inf | 46 | V1-V2 | 3272 | Stool samples from infection studies |
-| hiv_noguerajulian | Human | HIV | 102 | V1-V2 | 6220 | Stool samples from HIV-positive subjects |
-| ibd_papa | Human | IBD | 136 | V4 | 7171.5 | Stool samples from inflammatory bowel disease patients |
-| MALL | Human | ALL | 136 | V4 | 6220 | Stool samples from pediatric acute lymphoblastic leukemia patients |
-| ob_goodrich | Human | OB | 136 | V4 | 3272 | Stool samples from obese individuals |
-| par_scheperjans | Human | Par | 136 | V4 | 4781.5 | Stool samples from Parkinson's disease patients |
-| sw_sed_detender | Marine | Sediment | 102 | V4 | 6220 | Marine sediment samples from various regions |
-| wood_plastic_kesy | Marine | Plastic | 36 | V4-V5 | 4781.5 | Marine plastic debris microbiomes |
-
-The folder structure was organized as follows:\
-`…/project-microbiome-da/Studies/study_name/...`
-
-## Pipeline and Scripts
-
-The analysis pipelines and associated scripts were adapted from the provided GitHub repository. A new **"scripts"** folder was created under the main project directory to house custom scripts for running and managing the tools.
-
-### Scripts Overview
-
--   **`run_all.sh`**
-    -   Runs all selected tools on all datasets under two conditions: **No filtering** (`no_filt_Results` folder; 0% prevalence filter) and **Filtered** (`Fix_Results_0.1` folder; 10% prevalence filter)
-    -   Rarefaction depth: 2000
--   **`cp_metadata_to_meta.sh`**
-    -   Standardizes metadata file names (`study_metadata.tsv` to `study_meta.tsv`) for compatibility
--   **`origdata_to_data.sh`**
-    -   Reduces the data downloaded to include only the studies and tools used in this project
-
-### Selected DA Tools
-
--   ANCOM-II
--   DESeq2
--   edgeR
--   Limma voom (TMM)
--   Limma voom (TMMwsp)
--   Wilcoxon (CLR)
--   Wilcoxon (rare)
-
-## Execution Environment
-
-All analyses were conducted within a Docker environment to ensure reproducibility and compatibility: - **Docker Image**: [dockerdkd/hackathon2021](https://hub.docker.com/r/dockerdkd/hackathon2021) - Further instructions were available on the [project wiki](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/wiki/Run-multiple-DA-tools-on-datasets-using-Docker-Image) website
-
-Commands used to manage execution: - **Run pipelines**: `./run_all.sh` - **Track total time**: `bash chmod u+x scripts/total_time.sh ./scripts/total_time.sh`\`
-
-## Results Organization
-
-The results for each dataset were organized into two main subfolders: - **no_filt_Results**: contains results generated without applying any prevalence filtering (0%) - **Fix_Results_0.1**: contains results generated with a 10% prevalence filter
-
-Within each of these subfolders, results were stored tool-wise: `…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`
-
-Each dataset directory therefore included the following: - **Results Files**: a `tool_results.tsv` file for each tool used in the analysis - **Timing Information**: a \`time_file.txt file documenting the execution time for each tool, including preprocessing and filtering steps
-
-This systematic organization facilitated comparisons across tools and datasets under different conditions.
-
-## Performance
-
-The entire analysis pipeline, which included running all selected differential abundance tools across all datasets, was completed in approximately 30,044 seconds, equivalent to roughly 8.5 hours. This computation was performed on a Linux Ubuntu 20.04 LTS system equipped with a modern CPU featuring 16 cores. To maximize efficiency, the `parallel` command was utilized, enabling the workload to be distributed across multiple cores for concurrent execution.
-
-By leveraging the provided Docker environment, the analysis pipelines could be run seamlessly without the need for individual tool installations. The execution time recorded in the `time_file.txt` files for each dataset provided a detailed breakdown of the processing duration for each tool, including preprocessing and filtering steps. This efficient setup ensured a streamlined workflow while maintaining consistency and reproducibility across all analyses.
-
-## Set Up and Data Preparation
+### Set Up and Data Preparation
 
 This section covers the setup and initialization steps necessary for running the analysis. First, we load essential libraries, such as corrplot, pheatmap, and ggplot2, which are used for visualizing the results and performing statistical tests. We then define the working directory where the dataset is stored, ensuring that all files are accessed from the correct location.
 
 Additionally, we set up a list of study names and their corresponding labels for the datasets used in this analysis. These datasets span multiple environments and conditions, providing a diverse range of microbiome data. We also define the differential abundance (DA) tools that will be used in the analysis, including popular methods such as ANCOM-II, DESeq2, and edgeR.
-
-## Dataset Selection and Differetial Abundance
 
 A predefined list of datasets and their descriptive labels for easy identification and a list of tools that will be applied to each dataset for the analysis.
 
@@ -554,7 +462,7 @@ Metadata_renames <- c(log_N="log(Sample Size)",
                       filtered_out_percent = "% below prev. cut-off")
 ```
 
-## Tool Execution Validation
+### Tool Execution Validation
 
 This section ensures that all selected differential abundance (DA) tools ran successfully on all datasets. It generates a **presence table** and verifies the existence of the expected output files for each tool and dataset. The function `generate_presence_table` is used to check whether the tool directories contain .tsv files, which are the results of the analysis.
 
@@ -622,11 +530,11 @@ missing_tools <- no_filt_results$missing_tools
 
 ```
 
-## Create DA Tool Results
+### Create DA Tool Results
 
 In this section, we load and process the differential abundance (DA) analysis results from various tools applied to each study.
 
-### Read in Results of the DA Tools
+#### Read in Results of the DA Tools
 
 The function `read_hackathon_results` is used to read the output files from different DA tools (e.g., ANCOM, DESeq2, edgeR, t-test, Wilcoxon, and Limma) into R, and it organizes them into a list of data frames.
 
@@ -697,7 +605,7 @@ read_hackathon_results <- function(study, results_folder){
 }
 ```
 
-### Combine Corrected P-values into a Unified Table
+#### Combine Corrected P-values into a Unified Table
 
 In this section, we define the column names corresponding to the adjusted p-values for each of the differential abundance (DA) tools used in the analysis. These column names are important because each DA tool may use a different name for its corrected p-value column.
 
@@ -721,7 +629,7 @@ adjP_colname[["limma_voom_TMM"]] <- "adj.P.Val"
 adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
 ```
 
-# Results
+## Results
 
 In this section, we use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Fix_Results_0.1) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
 
