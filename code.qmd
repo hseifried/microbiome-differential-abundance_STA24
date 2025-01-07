@@ -545,6 +545,10 @@ sim_data_asv <- read.table("simulation_studies/MIDASim_param/simulatedMIDASim_pa
                             quote="", 
                             check.names = F)
 
+### according to the paper
+sim_data_asv_table_rare <- data.frame(t(GUniFrac::Rarefy(t(sim_data_asv), depth=2000)$otu.tab.rff), check.rows=F, check.names=F)
+
+### home-brewed method that doesn't work
 read_depth <- colSums(sim_data_asv) # calculate read depth for each sample
 
 filtered_samples <- read_depth[read_depth >= 2000] # filter out samples with <2000 reads
@@ -559,8 +563,8 @@ sim_data_asv_table_rare <- t(apply(asv_table_filtered, 2, function(x) {
   }
 }))
 
-#write.table(sim_data_asv_table_rare, file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv", sep="\t", 
-                            row.names = TRUE,
+write.table(sim_data_asv_table_rare, file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv", sep="\t", 
+                            col.names = NA,
                             quote= FALSE)
 ```
 
