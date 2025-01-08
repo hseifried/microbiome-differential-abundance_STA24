@@ -45,7 +45,11 @@ The primary aim of this work was to assess the comparative performance of common
 This work builds upon the findings from the paper:\
 *“Microbiome differential abundance methods produce different results across 38 datasets.”* [**Nearing, Douglas et al. Nature Communications.**](https://www.nature.com/articles/s41467-022-28034-z)
 
-The resources (code and data) referenced in the paper are accessible via: - **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods) - **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
+The resources (code and data) referenced in the paper are accessible via:
+
+\- **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods)
+
+\- **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
 
 For this project we decided to recreate the first two figures from the paper but add simulated data to get a more robust baseline to compare the performance of widely used DA tools, including ANCOM, DESeq2, edgeR, limma, and the Wilcoxon test, to each dataset.
 
@@ -144,18 +148,9 @@ By leveraging the provided Docker environment, the analysis pipelines could be r
 
 After preparing the data, we can compare the numbers of significant hits between tools. This workflow we describe in the following sections as chunks of code with explanations throughout. We start with the simulation of the additional data sets and then describe the analysis and creation of the figures.
 
-### Directory Setup
+### Setup
 
-Establish the root directory for the project, ensuring all data files are in the correct path.
-
-```{r setup, include=FALSE}
-### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
-knitr::opts_knit$set(root.dir = "/Users/maurin/LetureHS24/Project/")
-```
-
-### Install and Load Libraries
-
-We start by loading all essential packages for the simulations, data processing and visualizations done in this project.
+First, we load essential libraries, such as corrplot, pheatmap, and ggplot2, which are used for visualizing the results and performing statistical tests. We then define the root directory for the project, ensuring all data files are in the correct path.
 
 ```{r libraries, message=FALSE, error=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
@@ -174,13 +169,14 @@ library(corrplot)
 library(pheatmap)
 library(gridExtra)
 library(ggplot2)
+
+### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
+knitr::opts_knit$set(root.dir = "/Users/maurin/LetureHS24/Project/")
 ```
 
 ### Simulating microbiome data with MIDASim
 
-The MIDASim package (v0.1.0) was used to simulate a microbiome dataset. The model can be used in non-parametric, which uses a rank-based approach, or parametric mode, which uses a three-parameter gamma distribution, allowing users to manually change the parameters. We tried both and chose to use the latter in case we had enough time to add more simulated datasets with different parameters.
-
-#### Get Training Data
+The MIDASim package (v0.1.0) was used to simulate a microbiome dataset. The model can be used in non-parametric, which uses a rank-based approach and resembles the template data better, or parametric mode, which uses a three-parameter gamma distribution, allowing users more freedom to manually change the parameters. We tried both and chose to use the latter in case we had enough time to add more simulated datasets with different parameters.
 
 A microbiome dataset of patients with Inflammatory Bowel Disease (IBD) was used as a template dataset (HMP2): [GitHub](https://github.com/mengyu-he/MIDASim/tree/master%20or%20Lloyd-Price,%20J.,%20Arze,%20C.,%20Ananthakrishnan,%20A.N.%20et%20al.%20Multi-omics%20of%20the%20gut%20microbial%20ecosystem%20in%20inflammatory%20bowel%20diseases.%20Nature%20569,%20655–662%20(2019).%20https://doi.org/10.1038/s41586-019-1237-9.). The data can be directly loaded through:
 
@@ -199,51 +195,23 @@ count.ibd = count.ibd[, colSums(count.ibd>0)>1]
 dim(count.ibd)
 ```
 
-#### Setup the MIDASim model
-
-The function MIDASim.setup() fits the underlying MIDASim model and extracts information from the template data and returns the estimated parameters for microbiome simulation. MIDASim offers two modeling options for relative abundances: nonparametric and parametric. Both approaches utilize a two-stage procedure in which the first stage models the presence-absence relationship between taxa and the second stage models the non-zero values in the microbiome community. These two approaches differ by the way how the second stage marginal distributions are modeled. The nonparametric approach generates data that resemble the template data better than the parametric approach. However, the parametric approach offers modifications of the template data in more controlled way.
-
-#### Parametric Mode
-
-In parametric mode, the model is fit to the relative abundance data of each taxon separately.
-
-Denote the simulated relative abundance for i-th subject and j-th taxon as $\tilde{\pi}_{ij}$. *We define \*\*survival time\*\** $\begin{equation}\tilde{t}_{ij} = \begin{cases} \frac{1}{\tilde{\pi}_{ij}} & \text{if } \tilde{\pi}_{ij} > 0 \\ N_i & \text{if } \tilde{\pi}_{ij} = 0 \end{cases} \end{equation}$which corresponds to treating $\tilde{t}_{ij}$ as right-censored when $\pi_{ij} < \frac{1}{N_i}$. The generalized gamma model then assumes $\widetilde{t}_{ij}$ *has the distribution specified by* $\ln(\tilde{t}_{ij}) =- \mu_j + s_j\sigma_j \cdot \omega_{ij}$, where $e^{\omega_{ij}}$ follows a gamma distribution with shape parameter $k_j=\frac{1}{|Q_j|}$ and scale parameter 1, and $s_j=sign(Q_j)$.
-
-We estimate the three parameters ($\mu_j, \sigma_j, \omega_j$) in MIDASim.setup() using the relative abundances $\pi_j$ in the template.
-
-To fit MIDASim in parametric mode to the count.ibd data, use the following command:
+The function MIDASim.setup() fits the underlying MIDASim model based on the template data in two steps: first, the presence-absence relationship between taxa is modeled and then the non-zero values are generated. and returns the estimated parameters for microbiome simulation. The MIDAS model can then be modified before being used to simulate microbiome data.
 
 ```{r parametric_mode}
 count.ibd.setup_param = MIDASim.setup(otu.tab = count.ibd, mode = 'parametric')
-```
 
-The returned values of MIDASim.setup() include the estimated tetrachoric correlation of observed presence-absence data (`tetra.corr`), the estimated Pearson correlation of observed relative abundances (`corr.rel.corrected`), the proportion of non-zero cells for each taxon (`taxa.1.prop`), the proportion of non-zero cells for each subject (`sample.1.prop`), the observed mean relative abundances of each taxon (`mean.rel.abund`), and the observed relative abundances among non-zero cells for each taxon (`rel.abund.1`). If mode = 'parametric', the function will also return the estimated parameters of the generalized gamma distribution (`mu.est`, `sigma.est`, and `Q.est`).
-
-### Modify the Fitted MIDASim Model
-
-The function MIDASim.modify() sets up quantities required to simulate data using MIDAS. This function also allows users to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
-
-```{r parametric_mode2}
 count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param, 
                                    lib.size = NULL,
                                    mean.rel.abund = NULL,
                                    gengamma.mu = NULL,
                                    sample.1.prop = NULL,
-                                   taxa.1.prop = NULL)
-```
+                                   taxa.1.prop = NULL) # option to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
 
-#### Simulate Microbiome Data with the fitted MIDAS Model
-
-The function MIDASim() takes the quantities obtained from MIDASim.modify() and simulates microbiome data. The output is comprised of the simulated 0/1 (presence-absence) data, `sim_rel`, the table of relative abundances, and `sim_count`, the table of count data.
-
-```{r parametric_mode3}
-simulated.data_param = MIDASim(count.ibd.modified_param)
+simulated.data_param = MIDASim(count.ibd.modified_param) # simulate microbiome data
 summary(simulated.data_param)
 ```
 
-#### Export Simulated Data
-
-The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
+The simulated data is now exported. The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
 
 ```{r eport_sim_data}
 # Save ASVs table (simulated counts)
@@ -275,11 +243,7 @@ write.table(meta_param,
             col.names = TRUE)
 ```
 
-### Create a Taxonomy Table
-
-#### Merge ASV counts with taxonomic information
-
-We need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
+Now we create a taxonomy table by merging ASV counts with taxonomic information. To do this, we need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
 
 ```{r create_taxtab}
 # Get the simulated ASV counts
@@ -292,9 +256,7 @@ taxa_info <- as.data.frame(IBD16S_tax)
 taxa_info$ASV <- rownames(taxa_info)  
 
 all(colnames(simulated.data$sim_count) %in% rownames(IBD16S_tax))
-```
 
-```{r create_taxtab2}
 # Merge the ASV counts with the full taxonomy information
 asv_param_with_taxonomy <- merge(param_asv_df, 
                                  taxa_info, 
@@ -303,7 +265,7 @@ asv_param_with_taxonomy <- merge(param_asv_df,
                                  all.x = TRUE)
 ```
 
-#### Aggregate the Counts by Genus
+Aggregate the counts by genus and export the genus table.
 
 ```{r create_taxtab3}
 genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
@@ -316,11 +278,6 @@ genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
                            sep = "")) %>%
   select(`#OTU ID`, starts_with("Sample"))
 
-```
-
-#### Export Genus Table
-
-```{r export_genustab}
 write.table(genus_table_taxonomy_param,
             file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_genus_table.tsv",
             sep = "\t", 
@@ -329,17 +286,11 @@ write.table(genus_table_taxonomy_param,
             col.names = TRUE)
 ```
 
-**!!!REST OF THE SIMULATION PART!!!**
-
 This concludes the simulations done for this project and we proceed with the analysis of the datasets and the comparison between different tools.
 
-### Set Up and Data Preparation
+### Initialize dataset and tool IDs
 
-This section covers the setup and initialization steps necessary for running the analysis. First, we load essential libraries, such as corrplot, pheatmap, and ggplot2, which are used for visualizing the results and performing statistical tests. We then define the working directory where the dataset is stored, ensuring that all files are accessed from the correct location.
-
-Additionally, we set up a list of study names and their corresponding labels for the datasets used in this analysis. These datasets span multiple environments and conditions, providing a diverse range of microbiome data. We also define the differential abundance (DA) tools that will be used in the analysis, including popular methods such as ANCOM-II, DESeq2, and edgeR.
-
-A predefined list of datasets and their descriptive labels for easy identification and a list of tools that will be applied to each dataset for the analysis.
+We set up a list of study names and their corresponding labels for the datasets used in this analysis. We also define the DA tools that will be used in the analysis.
 
 ```{r setup_data, include=FALSE}
 ###updated dataset names
@@ -464,11 +415,11 @@ Metadata_renames <- c(log_N="log(Sample Size)",
 
 ### Tool Execution Validation
 
-This section ensures that all selected differential abundance (DA) tools ran successfully on all datasets. It generates a **presence table** and verifies the existence of the expected output files for each tool and dataset. The function `generate_presence_table` is used to check whether the tool directories contain .tsv files, which are the results of the analysis.
+This section ensures that all selected DA tools ran successfully on all datasets. It generates a **presence table** and verifies the existence of the expected output files for each tool and dataset. The function `generate_presence_table` is used to check whether the tool directories contain .tsv files, which are the results of the analysis.
 
 We iterate over each study and tool combination, confirming that the necessary results files exist in the specified directories. If any tools are missing or results are not found, the missing tools are logged and warnings are displayed.
 
-The function returns three key components: Presence Table: A matrix indicating whether the output files for each tool exist for each dataset. - **File Paths**: file paths of the first .tsv file found in each tool directory - **Missing Tools**: list of tools that did not produce results for any given study Additionally, we generate and print the number of missing tools for both filtered and unfiltered result sets. This step helps ensure that the analysis was complete and that all expected tools were run on all datasets.
+The function returns three key components: - **Presence Table**: A matrix indicating whether the output files for each tool exist for each dataset. - **File Paths**: file paths of the first .tsv file found in each tool directory - **Missing Tools**: list of tools that did not produce results for any given study Additionally, we generate and print the number of missing tools for both filtered and unfiltered result sets. This step helps ensure that the analysis was complete and that all expected tools were run on all datasets.
 
 ```{r tool_val}
 # Function to create the presence table and file paths
@@ -530,13 +481,9 @@ missing_tools <- no_filt_results$missing_tools
 
 ```
 
-### Create DA Tool Results
+### Read in Results of the DA Tools
 
-In this section, we load and process the differential abundance (DA) analysis results from various tools applied to each study.
-
-#### Read in Results of the DA Tools
-
-The function `read_hackathon_results` is used to read the output files from different DA tools (e.g., ANCOM, DESeq2, edgeR, t-test, Wilcoxon, and Limma) into R, and it organizes them into a list of data frames.
+The function `read_hackathon_results` is used to read the output files from different DA tools into R, and organizes them into a list of data frames.
 
 Each tool's results are read from the corresponding `.tsv` file, with specific attention to the format of each tool’s output. After loading the results, we combine the adjusted p-values into a single table for comparison across tools (p-values are adjusted for multiple comparisons (FDR correction) for tools like Wilcoxon and t-test; for ANCOM, we perform specific processing).
 
@@ -605,9 +552,9 @@ read_hackathon_results <- function(study, results_folder){
 }
 ```
 
-#### Combine Corrected P-values into a Unified Table
+### Combine Corrected P-values into a Unified Table
 
-In this section, we define the column names corresponding to the adjusted p-values for each of the differential abundance (DA) tools used in the analysis. These column names are important because each DA tool may use a different name for its corrected p-value column.
+In this section, we define the column names corresponding to the adjusted p-values for each of the DA tools used in the analysis. These column names are important because each DA tool may use a different name for its corrected p-value column.
 
 The list `adjP_colname` is created to map the tools to their respective adjusted p-value column names.
 
@@ -629,9 +576,7 @@ adjP_colname[["limma_voom_TMM"]] <- "adj.P.Val"
 adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
 ```
 
-## Results
-
-In this section, we use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Fix_Results_0.1) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
+We use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Fix_Results_0.1) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
 
 ```{r res1}
 filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Fix_Results_0.1")
@@ -642,9 +587,9 @@ unfilt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_fo
 names(unfilt_results) <- hackathon_study_ids
 ```
 
-## ASV Tables
+### ASV Tables
 
-This section handles the reading of ASV (Amplicon Sequence Variant) tables and associated metadata for each study. The `Read_study_table` function is used to read the ASV table and metadata (grouping) files. It ensures that the number of samples in the ASV table matches the number of entries in the grouping metadata. If there is a mismatch, the ASV table is filtered to retain only the samples that match in both files.
+This section handles the reading of ASV tables and associated metadata for each study. The `Read_study_table` function is used to read the ASV table and metadata (grouping) files. It ensures that the number of samples in the ASV table matches the number of entries in the grouping metadata. If there is a mismatch, the ASV table is filtered to retain only the samples that match in both files.
 
 Two types of ASV tables are read: - **Rare ASV table**: Contains the rarefied ASVs, where the rarefied read depth was taken to be the lowest read depth of any sample in the dataset over 2000 reads (with samples below this threshold discarded). - **Non-rare ASV table**: Contains the full set of ASVs These tables are stored in the lists `filt_study_tab` and `unfilt_study_tab` for filtered and unfiltered data, respectively. The resulting ASV tables for each study are saved to files for later use.
 
@@ -744,11 +689,9 @@ saveRDS(unfilt_results, "data/unfilt_results.RDS")
 saveRDS(filt_results, "data/filt_results.RDS")
 ```
 
-## Analysis of Figure 1 from the Paper
+### Load Data and Calculate Dataset Statistics
 
-### Data Preparation and Loading
-
-In this section, we prepare for the analysis by loading pre-processed results and tables. Specifically, we load the filtered and unfiltered Differential Abundance (DA) tool results as well as the ASV tables for both rarefied and non-rarefied data. These datasets serve as the foundation for generating the visualizations and analyses that follow.
+Here, we prepare for the analysis by loading pre-processed results and tables. Specifically, we load the filtered and unfiltered DA tool results as well as the ASV tables for both rarefied and non-rarefied data. These datasets serve as the foundation for generating the visualizations and analyses that follow.
 
 ```{r data_prep}
 filt_results <- readRDS("data/filt_results.RDS")
@@ -758,11 +701,7 @@ unfilt_study_tab  <- readRDS("data/unfilt_study_tab.RDS")
 filt_study_tab <- readRDS("data/filt_study_tab.RDS")
 ```
 
-### Calculation of Dataset Statistics
-
-In this section, we calculate various community metrics and dataset characteristics for the ASV tables. These metrics include sparsity, number of features, median read depth, median richness, depth range, and coefficient of variation (CoV) for depth range. This step is crucial for understanding the structural properties of each dataset and ensuring robust comparative analysis.
-
-#### Functions for Metric Calculation
+We calculate various community metrics and dataset characteristics for the ASV tables. These metrics include sparsity, number of features, median read depth, median richness, depth range, and coefficient of variation (CoV) for depth range. This step is crucial for understanding the structural properties of each dataset and ensuring robust comparative analysis.
 
 We define custom functions to compute dataset-specific statistics. The `Calc_Other_community_metrics` function handles metrics for both rarefied and non-rarefied ASV tables, while `Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered out during preprocessing. These functions automate the extraction of meaningful statistics for each dataset.
 
@@ -982,7 +921,15 @@ dist_datasets <- dist(scale_filt_rare_metrics_df)
 pheatmap(dist_datasets, labels_row = Data_set_names)
 ```
 
-#### Number of Significant ASVs
+# Results 
+
+## High Variability in the Number of Significant ASVs (Figure 1)
+
+In order to investigate whether the readouts of different DA tools vary, we compare the results of 7 DA tools on 16 microbiome datasets. This corresponds to Figure 1 from the original paper.
+
+In the first figure we see the pearson correlation between the different datasets.The color gradient represents the correlation coefficient. It is noticeable that there are quite a few datasets with very strong correlation values (close to ±1). For the second it is most notably that most of them cluster with fairly close relations. Only Soil - Fires and Human - CC as well as Soil - Arctic and Human OB are kind of distinct. It is hard to see any biological patterns behind these hierarchical clustering and further investigations might be necessary.
+
+### Number of Significant ASVs
 
 In this section, we calculate the number and percentage of statistically significant ASVs identified in both filtered and unfiltered datasets. This analysis helps us understand how preprocessing steps affect the detection of significant ASVs across different tools.
 
@@ -1067,7 +1014,7 @@ for(study in rownames(unfilt_sig_counts)) {
 
 ```
 
-#### Mean Percent of Significant ASVs Across All Datasets
+### Mean Percent of Significant ASVs Across All Datasets
 
 This section summarizes the average percentage of significant ASVs identified by each tool across all datasets. By calculating the mean percentages for both filtered and unfiltered datasets, we gain insights into the overall performance and sensitivity of the analysis tools.
 
@@ -1315,7 +1262,9 @@ ggsave(filename=paste("figures", "Figure1.png", sep="/"),
        plot = figure1_plot, width = 9, height=13, units="in", dpi=150)
 ```
 
-## Correlation Figure
+## Dataset Characteristics Associated with Percentage of Significant ASVs
+
+To explore possible factors that could influence the variation in the number of significant ASVs identified by each tool, the latter was correlated with community statistics. These community statistics were calculated in the Methods section and include dataset richness, sequencing depth, sparsity, and Aitchison's distance effect size. This corresponds to Figure 2 of the original study.
 
 ```{r corr_figure}
 # Filter
@@ -1386,6 +1335,11 @@ corrplot(filt_rhos_df[,-3],
          full_col = FALSE,
          tl.col = "black",
          col = colorRampPalette(c("blue","white","red"))(200))
+```
+
+Here we look at the percentage of significant amplicon sequence variants. Spearman's rho was used for the correlation coefficient and are shown by size and color gradient. Above we have the filtered data and below the unfiltered. As in the original, only significant correlations before multiple comparison correction (p \< 0.05) are displayed.
+
+```{r corr_figure2}
 
 # Saved manually as 8.5x11 inches as Misc_figures/Figure2B_Corrplot_Filt_raw.pdf
 #write.table(x=filt_rhos_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2B_rho.csv", col.names = NA,
@@ -1471,3 +1425,5 @@ sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
 ```
 
 # Discussion
+
+As was evidenced in the original study, in this project we too were able to demonstrate that these tools produce varying results, thus illustrating that many biological interpretations based on these DNA tools may not be robust. We agree with the authors that researchers must accurately report their results in a "representative set of different analysis options to ensure robust results". Furthermore, we would like to reiterate the point stressed by the authors that these results do not suggest that 16s rRNA gene data is less reliable than other data types. Despite the variations observed several consistent patterns could be characterized. Most notably, and as a novel contribution to our project, the simulation agrees with these findings of the previous work. This is not only interesting with respect to the patterns in differences between the tools, but also in terms of the reliability of the simulations. This observation serves to reinforce the hypothesis that, despite the observed variations, the patterns remain consistent. Unfortunately, we were unable to identify a clear characteristic to determine the most suitable tool for a certain type of study. However, as this was not the objective of the original study nor within the scope of a project of this magnitude, we are satisfied that we were able to support the original work and highlight the necessity to compare different tools when working with microbiome DA tool until a larger consensus on workflow has been reached.
