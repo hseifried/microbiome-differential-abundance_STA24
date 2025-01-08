@@ -19,7 +19,7 @@ overall_total=0
 
 for dir in Studies/*
 do
-    cd $dir/Fix_Results_0.1
+    cd $dir/Filt_Results
     
     result=$(count_time)
     overall_total=$((overall_total + result))
