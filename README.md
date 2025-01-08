@@ -5,7 +5,9 @@ The primary aim of this work was to assess the comparative performance of common
 This work builds upon the findings from the paper:\
 *“Microbiome differential abundance methods produce different results across 38 datasets.”* [**Nearing, Douglas et al. Nature Communications.**](https://www.nature.com/articles/s41467-022-28034-z)
 
-The resources (code and data) referenced in the paper are accessible via: - **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods) - **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
+The resources (code and data) referenced in the paper are accessible via: 
+- **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods)
+- **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
 
 ---
 
