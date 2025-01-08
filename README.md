@@ -93,25 +93,19 @@ Instead of rerunning all the code we would recommend to read the rendered versio
 
 ## **Results**
 
-
+This project largely confirms the findings of the original study: DNA analysis tools produce varying results, highlighting the need for researchers to report findings across multiple analysis options for robustness. Importantly, the variations observed do not undermine the reliability of 16S rRNA gene data, as consistent patterns can still be identified. Notably, our simulations align with the original study’s findings, demonstrating both the reliability of the simulations and the consistency of patterns despite tool-based differences. This reinforces the hypothesis that, even with variation, underlying patterns remain robust.
 
 ---
 
 ## **Challenges and Limitations**
 
-
+While we could not identify clear criteria for selecting the most suitable tool for specific study types, this was neither the goal of the original study nor within the scope of our project. However, we are pleased to have supported the original findings and emphasized the importance of comparing different microbiome DA tools until a broader consensus on workflows is established.
 
 ---
 
 ## **Contributors**
 
-List contributors and their roles:
-
-- **Hannah Seifried**: Dataset preprocessing, analysis, simulation, wirting.
-
-- **Zoë Marolf**: Recreation of Plots, writing.
-
-- **Maurin Widmer**: Simulation, writing.
+**Hannah Seifried, Zoë Marolf and Maurin Widmer**
 
 ---
 
