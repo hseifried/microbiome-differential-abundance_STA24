@@ -174,10 +174,12 @@ write.table(meta_param,
             col.names = TRUE)
 ```
 
-
 # Create a Taxonomy Table
+
 ## Merge ASV counts with taxonomic information
+
 We need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
+
 ```{r}
 # Get the simulated ASV counts
 asv_df <- t(as.data.frame(simulated.data$sim_count))
@@ -207,6 +209,7 @@ asv_param_with_taxonomy <- merge(param_asv_df,
 ```
 
 ## Aggregate the Counts by Genus
+
 ```{r}
 genus_table_taxonomy <- asv_with_taxonomy %>%
   mutate(`#OTU ID` = paste("k__", Kingdom, 
@@ -231,6 +234,7 @@ genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
 ```
 
 ## Export Genus Table
+
 ```{r}
 write.table(genus_table_taxonomy,
             file = "simulation_studies/MIDASim/simulatedMIDASim_genus_table.tsv",
@@ -247,8 +251,26 @@ write.table(genus_table_taxonomy_param,
             col.names = TRUE)
 ```
 
-```{r}
+# Rarefy
 
+```{r}
+library(vegan)
+
+sim_data_asv <- read.table("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", sep="\t", 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
+
+### according to the paper
+sim_data_asv_table_rare <- data.frame(t(GUniFrac::Rarefy(t(sim_data_asv), depth=2000)$otu.tab.rff), check.rows=F, check.names=F)
+
+write.table(sim_data_asv_table_rare, 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv", 
+            sep="\t",
+            col.names = NA,
+            quote= FALSE)
 ```
 
 ```{r}

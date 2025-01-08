@@ -62,7 +62,7 @@ The datasets used in this analysis represent a diverse range of environments and
 The 15 datasets we selected are listed in the following table:
 
 | Study Name | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth | Description |
-|-----------|-----------|-----------|-----------|-----------|-----------|-----------|
+|----|----|----|----|----|----|----|
 | ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 | Samples from Toronto and San Diego office spaces |
 | ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 | Water samples from Arctic lake and a watershed |
 | art_scher | Human | RA | 59 | V4 | 65455 | Stool samples from rheumatoid arthritis patients |
@@ -921,7 +921,7 @@ dist_datasets <- dist(scale_filt_rare_metrics_df)
 pheatmap(dist_datasets, labels_row = Data_set_names)
 ```
 
-# Results 
+# Results
 
 ## High Variability in the Number of Significant ASVs (Figure 1)
 
