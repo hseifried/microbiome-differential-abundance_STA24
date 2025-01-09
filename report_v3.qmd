@@ -103,7 +103,7 @@ The analysis pipelines and associated scripts were adapted from the provided Git
 #### Scripts Overview
 
 -   **`run_all.sh`**
-    -   Runs all selected tools on all datasets under two conditions: **No filtering** (`no_filt_Results` folder; 0% prevalence filter) and **Filtered** (`Fix_Results_0.1` folder; 10% prevalence filter)
+    -   Runs all selected tools on all datasets under two conditions: **No filtering** (`no_filt_Results` folder; 0% prevalence filter) and **Filtered** (`Filt_Results` folder; 10% prevalence filter)
     -   Rarefaction depth: 2000
 -   **`cp_metadata_to_meta.sh`**
     -   Standardizes metadata file names (`study_metadata.tsv` to `study_meta.tsv`) for compatibility
@@ -118,7 +118,7 @@ Commands used to manage execution: - **Run pipelines**: `./run_all.sh` - **Track
 
 ### Results Organization
 
-The results for each dataset were organized into two main subfolders: - **no_filt_Results**: contains results generated without applying any prevalence filtering (0%) - **Fix_Results_0.1**: contains results generated with a 10% prevalence filter
+The results for each dataset were organized into two main subfolders: - **no_filt_Results**: contains results generated without applying any prevalence filtering (0%) - **Filt_Results**: contains results generated with a 10% prevalence filter
 
 Within each of these subfolders, results were stored tool-wise: `…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`
 
@@ -287,12 +287,12 @@ Data_set_names <- c( ArcticFireSoils="Soil - Fires",
                      art_scher="Human - RA",
                      asd_son= "Human - ASD",
                      #BISCUIT= "Human - CD (1)",
-                     Blueberry= "Soil - Blueberry",
+                     #Blueberry= "Soil - Blueberry",
                      cdi_schubert="Human - C. diff",
                      #cdi_vincent="Human - C. diff (2)",
                      #Chemerin="Mouse Facilities",
                      #crc_baxter="Human - CC (1)",
-                     crc_zeller="Human - CC",
+                     #crc_zeller="Human - CC",
                      edd_singh="Human - Inf",
                      #Exercise="Mouse - Exercised",
                      #glass_plastic_oberbeckmann="Marine - Plastic (4)",
@@ -326,12 +326,12 @@ hackathon_study_ids <- c("ArcticFireSoils",
                          "art_scher",
                          "asd_son",
                          #"BISCUIT",
-                         "Blueberry",
+                         #"Blueberry",
                          "cdi_schubert",
                          #"cdi_vincent",
                          #"Chemerin",
                          #"crc_baxter",
-                         "crc_zeller",
+                         #"crc_zeller",
                          "edd_singh",
                          #"Exercise",
                          #"glass_plastic_oberbeckmann",
@@ -452,7 +452,7 @@ generate_presence_table <- function(results_type, hackathon_study_ids, da_tools_
 }
 
 # Generate presence and filepath results
-filt_results <- generate_presence_table("Fix_Results_0.1", hackathon_study_ids, da_tools_out)
+filt_results <- generate_presence_table("Filt_Results", hackathon_study_ids, da_tools_out)
 no_filt_results <- generate_presence_table("No_filt_Results", hackathon_study_ids, da_tools_out)
 
 # Extract specific components
@@ -563,10 +563,10 @@ adjP_colname[["limma_voom_TMM"]] <- "adj.P.Val"
 adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
 ```
 
-We use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Fix_Results_0.1) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
+We use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Filt_Results) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
 
 ```{r res1}
-filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Fix_Results_0.1")
+filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Filt_Results")
 names(filt_results) <- hackathon_study_ids
 
 
@@ -643,9 +643,9 @@ for (study in hackathon_study_ids){
   if(rlang::is_empty(grp_file_name)){
     message("Grouping file filtered was not located for ", study)
   }else{
-      filt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""), 
+      filt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_filt.tsv", sep=""), 
                                                                paste("Studies", "/", study, "/",grp_file_name, sep=""))
-      filt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table_rare.tsv", sep=""), 
+      filt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_rare_filt.tsv", sep=""), 
                                                             paste("Studies", "/", study,"/",grp_file_name, sep=""))
   }
 }
@@ -855,8 +855,6 @@ print("Unfiltered:")
 unfilt_community_metrics <- Calc_Other_community_metrics(unfilt_study_tab)
 
 unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab, unfilt_tab = unfilt_study_tab)
-
-##### zero because filt and unfilt_tabs are the same?!!
 ```
 
 The calculated metrics are converted into structured tables for easier manipulation and visualization. We process both rarefied and non-rarefied datasets into numeric matrices.
@@ -900,15 +898,15 @@ scale_unfilt_nonrare_metrics_df <- scale(unfilt_nonrare_metrics_df)
 
 ```{r similarities}
 # correlations
-cor_datasets <- cor(t(scale_filt_rare_metrics_df), )
+cor_datasets <- cor(t(scale_unfilt_nonrare_metrics_df), )
 corrplot(cor_datasets)
 
 # distances
-dist_datasets <- dist(scale_filt_rare_metrics_df)
+dist_datasets <- dist(scale_unfilt_nonrare_metrics_df)
 pheatmap(dist_datasets, labels_row = Data_set_names)
 ```
 
-Although not included in the original study by Nearing et al., we created a correlation plot and a heatmap of community measures to explore the similarity in dataset compositions.
+Although not included in the original study by Nearing et al., we created a correlation plot and a heatmap of community measures to explore the similarity in dataset compositions. This shows only the unfiltered non-rarefied data.
 
 # Results
 
@@ -925,8 +923,6 @@ In this section, we calculate the number and percentage of statistically signifi
 We initialize empty data frames to store the counts and percentages of significant ASVs for each dataset and analysis tool. Separate tables are maintained for filtered and unfiltered datasets.
 
 ```{r num_sig_ASV1}
-########################### Check this out again...
-
 #generating summary tables for significant ASVs
 sig_counts <- data.frame(matrix(NA,
                                 nrow=length(names(filt_results)),
