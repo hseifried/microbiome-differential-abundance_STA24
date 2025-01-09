@@ -1,7 +1,8 @@
 #!/bin/bash
-#Runs all qmd files for unfiltered data
+#Runs all qmd files 
+#all datatool run on all datasets defined in each qmd file below 
 
-files=("Run_tools_ANCOM_1.qmd" "Run_tools_ANCOM_2.qmd" "Run_tools_Filtering_ANCOM_1.qmd" "Run_tools_Filtering_ANCOM_2.qmd")
+files=("Run_tools_Filtering.qmd" "Run_tools_NoFiltering.qmd" "Run_tools_simulated_studies_Filtering.qmd" "Run_tools_simulated_studies_NoFiltering.qmd")
 
 for file in "${files[@]}"; 
 do

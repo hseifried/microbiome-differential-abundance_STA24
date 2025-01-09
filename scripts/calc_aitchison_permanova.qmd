@@ -1,0 +1,103 @@
+---
+title: "Run All Tools (Filtering)"
+author: "Hannah Seifried"
+output: html_document
+---
+# Install Libraries
+```{r, warning=FALSE, error=FALSE}
+library(parallelDist)
+library(vegan)
+```
+
+# Import datasets
+```{r, warnings=FALSE}
+setwd(dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da")
+dir <- file.path("/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da")
+
+studynames <- c("ArcticFireSoils","ArcticTransects","art_scher","asd_son","cdi_schubert","edd_singh","hiv_noguerajulian","ibd_papa","MALL","ob_goodrich","par_scheperjans","sw_sed_detender","wood_plastic_kesy", "MIDASim_param")
+```
+
+```{r,warnings=FALSE}
+# Separate code to compute PERMANOVA on Aichison's distance between the two sample groups for each tested dataset in Fig 1.
+
+pseudocount_and_clr <- function(in_df, pseudocount = 1) {
+  # Adds pseudocount to all samples and applies centred log-ratio transformation.
+  # Note that this functions assumes that columns are samples and rows are features.
+  return(as.data.frame(apply(in_df + pseudocount, 2, function(x){log(x) - mean(log(x))})))
+}
+```
+
+```{r}
+# Read in ASV tables (unfiltered and filtered as well as rarefied or not for each).
+unfilt_study_tab  <- readRDS(paste(dir, "data/unfilt_study_tab.RDS", sep = "/"))
+filt_study_tab <- readRDS(paste(dir, "data/filt_study_tab.RDS", sep = "/"))
+
+# Read in sample groups for each dataset.
+meta_tables <- list()
+for (study in names(filt_study_tab$nonrare)) {
+  if (study == "MIDASim_param") {
+    meta_path <- paste(dir, "/simulation_studies/MIDASim_param/simulatedMIDASim_param_meta.tsv", sep = "")
+  } else {
+    meta_path <- paste(dir, "Studies/", study, paste(study, "_meta.tsv", sep = ""), sep = "/")
+  }
+  
+  if (file.exists(meta_path)) {
+    meta_tables[[study]] <- read.table(file = meta_path, header = TRUE, sep = "\t", row.names = 1, stringsAsFactors = FALSE)
+  } else {
+    print(study)
+    stop("Metadata file not found.")
+  }
+}
+
+PERMANOVA_output <- data.frame(matrix(NA, nrow = length(studynames), ncol = 9))
+rownames(PERMANOVA_output) <- names(filt_study_tab$nonrare)
+colnames(PERMANOVA_output) <- c("dataset",
+                                "filt_nonrare_R2", 
+                                "filt_nonrare_P", 
+                                "filt_rare_R2", 
+                                "filt_rare_P",
+                                "unfilt_nonrare_R2", 
+                                "unfilt_nonrare_P", 
+                                "unfilt_rare_R2", 
+                                "unfilt_rare_P")
+PERMANOVA_output$dataset <- names(filt_study_tab$nonrare)
+
+num_threads <- 30
+
+for (study in names(filt_study_tab$nonrare)) {
+
+  message("Running ", study, " dataset")
+  
+  unfilt_nonrare_samples <- colnames(unfilt_study_tab$nonrare[[study]])[which(colnames(unfilt_study_tab$nonrare[[study]]) %in% rownames(meta_tables[[study]]))]
+  unfilt_nonrare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(unfilt_study_tab$nonrare[[study]][, unfilt_nonrare_samples])), method = "euclidean", threads = num_threads)
+  unfilt_nonrare_ASV_aitchison_formula <- as.formula(unfilt_nonrare_ASV_aitchison ~ meta_tables[[study]][unfilt_nonrare_samples, 1])
+  unfilt_nonrare_ASV_aitchison_permanova <- data.frame(adonis(formula = unfilt_nonrare_ASV_aitchison_formula, permutations = 999)$aov.tab)
+  PERMANOVA_output[study, c("unfilt_nonrare_R2", "unfilt_nonrare_P")] <- as.numeric(unfilt_nonrare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
+  
+  unfilt_rare_samples <- colnames(unfilt_study_tab$rare[[study]])[which(colnames(unfilt_study_tab$rare[[study]]) %in% rownames(meta_tables[[study]]))]
+  unfilt_rare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(unfilt_study_tab$rare[[study]][, unfilt_rare_samples])), method = "euclidean", threads = num_threads)
+  unfilt_rare_ASV_aitchison_formula <- as.formula(unfilt_rare_ASV_aitchison ~ meta_tables[[study]][unfilt_rare_samples, 1])
+  unfilt_rare_ASV_aitchison_permanova <- data.frame(adonis(formula = unfilt_rare_ASV_aitchison_formula, permutations = 999)$aov.tab)
+  PERMANOVA_output[study, c("unfilt_rare_R2", "unfilt_rare_P")] <- as.numeric(unfilt_rare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
+
+  filt_nonrare_samples <- colnames(filt_study_tab$nonrare[[study]])[which(colnames(filt_study_tab$nonrare[[study]]) %in% rownames(meta_tables[[study]]))]
+  filt_nonrare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(filt_study_tab$nonrare[[study]][, filt_nonrare_samples])), method = "euclidean", threads = num_threads)
+  filt_nonrare_ASV_aitchison_formula <- as.formula(filt_nonrare_ASV_aitchison ~ meta_tables[[study]][filt_nonrare_samples, 1])
+  filt_nonrare_ASV_aitchison_permanova <- data.frame(adonis(formula = filt_nonrare_ASV_aitchison_formula, permutations = 999)$aov.tab)
+  PERMANOVA_output[study, c("filt_nonrare_R2", "filt_nonrare_P")] <- as.numeric(filt_nonrare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
+  
+  filt_rare_samples <- colnames(filt_study_tab$rare[[study]])[which(colnames(filt_study_tab$rare[[study]]) %in% rownames(meta_tables[[study]]))]
+  filt_rare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(filt_study_tab$rare[[study]][, filt_rare_samples])), method = "euclidean", threads = num_threads)
+  filt_rare_ASV_aitchison_formula <- as.formula(filt_rare_ASV_aitchison ~ meta_tables[[study]][filt_rare_samples, 1])
+  filt_rare_ASV_aitchison_permanova <- data.frame(adonis(formula = filt_rare_ASV_aitchison_formula, permutations = 999)$aov.tab)
+  PERMANOVA_output[study, c("filt_rare_R2", "filt_rare_P")] <- as.numeric(filt_rare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
+  
+}
+
+write.table(x = PERMANOVA_output,
+            file = "data/aitchison_permanova_results.tsv",
+            row.names = FALSE, 
+            col.names = TRUE, 
+            quote = FALSE, 
+            sep = "\t")
+```

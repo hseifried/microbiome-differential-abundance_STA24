@@ -9,7 +9,7 @@ output: html_document
 setwd(dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da")
 dir <- file.path("/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
 
-studynames <- c("ArcticFireSoils","ArcticTransects","art_scher","asd_son","Blueberry","cdi_schubert","crc_zeller","edd_singh","hiv_noguerajulian","ibd_papa","MALL","ob_goodrich","par_scheperjans","sw_sed_detender","t1d_mejialeon","wood_plastic_kesy")
+studynames <- c("ArcticFireSoils","ArcticTransects","art_scher","asd_son","cdi_schubert","edd_singh","hiv_noguerajulian","ibd_papa","MALL","ob_goodrich","par_scheperjans","sw_sed_detender","t1d_mejialeon","wood_plastic_kesy")
 
 for (study in studynames) {
   dir.create(paste(dir, "Studies/", study, "/No_filt_Results", sep = ""))

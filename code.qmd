@@ -120,7 +120,7 @@ Establish the root directory for the project, ensuring all data files are in the
 
 ```{r setup, include=FALSE}
 ### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
-knitr::opts_knit$set(root.dir = "C:/Users/zoe/project-microbiome-da")
+knitr::opts_knit$set(root.dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
 ```
 
 ## Dataset Selection and Differetial Abundance
@@ -130,109 +130,49 @@ A predefined list of datasets and their descriptive labels for easy identificati
 ```{r setup, include=FALSE}
 ###updated dataset names
 Data_set_names <- c( ArcticFireSoils="Soil - Fires",
-                     #ArcticFreshwaters="Freshwater - Arctic",
                      ArcticTransects="Soil - Arctic",
                      art_scher="Human - RA",
                      asd_son= "Human - ASD",
-                     #BISCUIT= "Human - CD (1)",
-                     Blueberry= "Soil - Blueberry",
                      cdi_schubert="Human - C. diff",
-                     #cdi_vincent="Human - C. diff (2)",
-                     #Chemerin="Mouse Facilities",
-                     #crc_baxter="Human - CC (1)",
-                     crc_zeller="Human - CC",
                      edd_singh="Human - Inf",
-                     #Exercise="Mouse - Exercised",
-                     #glass_plastic_oberbeckmann="Marine - Plastic (4)",
-                     #GWMC_ASIA_NA="WWSR - Continents",
-                     #GWMC_HOT_COLD="WWSR - Temp.",
-                     #hiv_dinh="Human - HIV (1)",
-                     #hiv_lozupone="Human - HIV (2)",
                      hiv_noguerajulian="Human - HIV",
-                     #ibd_gevers="Human - CD (2)",
                      ibd_papa="Human - IBD",
-                     #Ji_WTP_DS="Freshwater - Treat.",
                      MALL="Human - ALL",
                      ob_goodrich="Human - OB",
-                     #ob_ross="Human - OB (2)",
-                     #ob_turnbaugh="Human - OB (3)",
-                     #ob_zhu="Human - OB (4)",
-                     #Office="Built - Office",
                      par_scheperjans="Human - Par",
-                     #sed_plastic_hoellein="Marine - Plastic (2)",
-                     #sed_plastic_rosato="Marine - Plastic (5)",
-                     #seston_plastic_mccormick="River - Plastic",
-                     #sw_plastic_frere="Marine - Plastic (1)",
                      sw_sed_detender="Marine - Sediment",
-                     #t1d_alkanani="Human - T1D",
-                     #t1d_mejialeon="Human - T1D (2)",
-                     wood_plastic_kesy="Marine - Plastic")
+                     wood_plastic_kesy="Marine - Plastic",
+                     MIDASim_param="Human - IBD (simulated)")
 
 hackathon_study_ids <- c("ArcticFireSoils",
-                         #"ArcticFreshwaters",
                          "ArcticTransects",
                          "art_scher",
                          "asd_son",
-                         #"BISCUIT",
-                         "Blueberry",
                          "cdi_schubert",
-                         #"cdi_vincent",
-                         #"Chemerin",
-                         #"crc_baxter",
-                         "crc_zeller",
                          "edd_singh",
-                         #"Exercise",
-                         #"glass_plastic_oberbeckmann",
-                         #"GWMC_ASIA_NA",
-                         #"GWMC_HOT_COLD",
-                         #"hiv_dinh",
-                         #"hiv_lozupone",
                          "hiv_noguerajulian",
-                         #"ibd_gevers",
                          "ibd_papa",
-                         #"Ji_WTP_DS",
                          "MALL",
                          "ob_goodrich",
-                         #"ob_ross",
-                         #"ob_turnbaugh",
-                         #"ob_zhu",
-                         #"Office",
                          "par_scheperjans",
-                         #"sed_plastic_hoellein",
-                         #"sed_plastic_rosato",
-                         #"seston_plastic_mccormick",
-                         #"sw_plastic_frere",
                          "sw_sed_detender",
-                         #"t1d_alkanani",
-                         #"t1d_mejialeon",
-                         "wood_plastic_kesy")
+                         "wood_plastic_kesy",
+                         "MIDASim_param")
 
-da_tools_out <- c(#"Aldex_out", 
-                  "ANCOM_out", 
-                  #"Corncob_out", 
+da_tools_out <- c("ANCOM_out",
                   "Deseq2_out", 
-                  "edgeR_out", 
-                  #"Lefse_out",
-                  #"Maaslin2_out", 
-                  #"Maaslin2_rare_out", 
-                  #"metagenomeSeq_out", 
+                  "edgeR_out",
                   "t_test_rare_out", 
                   "Wilcoxon_CLR_out", 
                   "Wilcoxon_rare_out", 
                   "limma_voom_tmm_out", 
-                  "limma_voom_TMMwsp")
+                  "Limma_voom_TMMwsp")
 
-tool_names <- c(#aldex2="ALDEx2", 
-                ancom="ANCOM-II", 
-                #corncob="corncob", 
+tool_names <- c(ancom="ANCOM-II", 
                 deseq2="DESeq2", 
                 edger="edgeR", 
-                #lefse="LEfSe", 
                 limma_voom_TMM="limma voom (TMM)", 
-                limma_voom_TMMwsp="limma voom (TMMwsp)", 
-                #maaslin2="MaAsLin2",
-                #maaslin2rare="MaAsLin2 (rare)",
-                #metagenomeSeq="metagenomeSeq",
+                limma_voom_TMMwsp="limma voom (TMMwsp)",
                 ttestrare="t-test (rare)", 
                 wilcoxonclr="Wilcoxon (CLR)", 
                 wilcoxonrare="Wilcoxon (rare)")
@@ -275,9 +215,12 @@ generate_presence_table <- function(results_type, hackathon_study_ids, da_tools_
   # Loop through each study and tool to check for .tsv files
   for (study in hackathon_study_ids) {
     for (tool in da_tools_out) {
-      # Construct the directory path
-      tool_dir <- file.path("Studies", study, results_type, tool)
-      
+      if (study == "MIDASim_param") {
+        tool_dir <- file.path("simulation_studies", study, results_type, tool)
+        
+      } else {
+        tool_dir <- file.path("Studies", study, results_type, tool)
+      }
       # Check if the tool directory exists
       if (dir.exists(tool_dir)) {
         # Check for .tsv files in the directory or its subdirectories
@@ -302,7 +245,7 @@ generate_presence_table <- function(results_type, hackathon_study_ids, da_tools_
 }
 
 # Generate presence and filepath results
-filt_results <- generate_presence_table("Fix_Results_0.1", hackathon_study_ids, da_tools_out)
+filt_results <- generate_presence_table("Filt_Results", hackathon_study_ids, da_tools_out)
 no_filt_results <- generate_presence_table("No_filt_Results", hackathon_study_ids, da_tools_out)
 
 # Extract specific components
@@ -334,14 +277,26 @@ The function returns two objects: - **`raw_tables`**: list containing the raw re
 read_hackathon_results <- function(study, results_folder){
   # Read raw results for each DA tool and store them in a list
   da_tool_filepath <- list()
-  da_tool_filepath[["ancom"]] <- paste("Studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
-  da_tool_filepath[["deseq2"]] <- paste("Studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
-  da_tool_filepath[["edger"]] <- paste("Studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
-  da_tool_filepath[["ttestrare"]] <- paste("Studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
-  da_tool_filepath[["wilcoxonclr"]] <- paste("Studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
-  da_tool_filepath[["wilcoxonrare"]] <- paste("Studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
-  da_tool_filepath[["limma_voom_TMM"]] <- paste("Studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
-  da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("Studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  
+  if (study == "MIDASim_param") {
+    da_tool_filepath[["ancom"]] <- paste("simulation_studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
+    da_tool_filepath[["deseq2"]] <- paste("simulation_studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
+    da_tool_filepath[["edger"]] <- paste("simulation_studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
+    da_tool_filepath[["ttestrare"]] <- paste("simulation_studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonclr"]] <- paste("simulation_studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonrare"]] <- paste("simulation_studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
+    da_tool_filepath[["limma_voom_TMM"]] <- paste("simulation_studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
+    da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("simulation_studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  } else {
+    da_tool_filepath[["ancom"]] <- paste("Studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
+    da_tool_filepath[["deseq2"]] <- paste("Studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
+    da_tool_filepath[["edger"]] <- paste("Studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
+    da_tool_filepath[["ttestrare"]] <- paste("Studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonclr"]] <- paste("Studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonrare"]] <- paste("Studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
+    da_tool_filepath[["limma_voom_TMM"]] <- paste("Studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
+    da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("Studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  }
   
   da_tool_results <- list()
   
@@ -422,9 +377,8 @@ adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
 In this section, we use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: - `filt_results` for the filtered results (Fix_Results_0.1) - `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
 
 ```{r}
-filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Fix_Results_0.1")
+filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Filt_Results")
 names(filt_results) <- hackathon_study_ids
-
 
 unfilt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "No_filt_Results")
 names(unfilt_results) <- hackathon_study_ids
@@ -440,7 +394,7 @@ Two types of ASV tables are read: - **Rare ASV table**: Contains the rarefied AS
 Read_study_table <- function(address, grp_address){
   #print(address)
   #print(file.exists(address)) # Should return TRUE if the file exists
-
+  
   file_1_line1 <- readLines(address, n = 1, encoding = "UTF-8")
 
   if(grepl("Constructed from biom file", file_1_line1)){
@@ -471,7 +425,12 @@ Read_study_table <- function(address, grp_address){
                           comment.char = "", 
                           quote="", 
                           check.names = F)
-
+  
+  if (address %in% c("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv")) {
+    rownames(ASV_table) <- paste("Sample", rownames(ASV_table), sep = "")
+    ASV_table <- as.data.frame(t(ASV_table))
+  }
+  
   # number of samples
   sample_num <- length(colnames(ASV_table))
   grouping_num <- length(rownames(groupings))
@@ -492,19 +451,28 @@ filt_study_tab[["nonrare"]] <- list()
 
 for (study in hackathon_study_ids){
   #get file for grping file
-  grp_file_name <- list.files(path=paste("Studies", "/", study, sep=""), pattern = "_meta.*(tsv)|(csv)")
+  grp_file_name <- list.files(path=paste("Studies/", study, sep=""), pattern = "_meta.*(tsv)|(csv)")
+  
   if (length(grp_file_name) > 1) {
     grp_file_name <- grp_file_name[1]  # Select the first match
   }
+  
   if(rlang::is_empty(grp_file_name)){
-    message("Grouping file filtered was not located for ", study)
-  }else{
-      filt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""), 
-                                                               paste("Studies", "/", study, "/",grp_file_name, sep=""))
-      filt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table_rare.tsv", sep=""), 
-                                                            paste("Studies", "/", study,"/",grp_file_name, sep=""))
+    if (study == "MIDASim_param") {
+      address_nonrare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table.tsv", sep="")
+      address_rare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table_rare.tsv", sep="")
+      grp_address <- paste("simulation_studies/",study, "/simulated", study, "_meta.tsv", sep="")
+    } else {message("Grouping file filtered was not located for ", study)
+      }
+  } else{
+    address_nonrare <- paste("Studies/", study, "/", study, "_ASVs_table.tsv", sep="")
+    address_rare <- paste("Studies/", study, "/", study, "_ASVs_table_rare.tsv", sep="")
+    grp_address <- paste("Studies/", study, "/",grp_file_name, sep="")
   }
+  filt_study_tab[["nonrare"]][[study]] <- Read_study_table(address_nonrare, grp_address)
+  filt_study_tab[["rare"]][[study]] <- Read_study_table(address_rare, grp_address)
 }
+
 
 unfilt_study_tab <- list()
 unfilt_study_tab[["rare"]] <- list()
@@ -512,144 +480,38 @@ unfilt_study_tab[["nonrare"]] <- list()
 
 for (study in hackathon_study_ids){
    # get file for grping file
-  grp_file_name <- list.files(path=paste("Studies", "/", study,"/", sep=""), pattern = "_meta.*(tsv)|(csv)")
+  grp_file_name <- list.files(path=paste("Studies/", study,"/", sep=""), pattern = "_meta.*(tsv)|(csv)")
+  
   if (length(grp_file_name) > 1) {
     grp_file_name <- grp_file_name[1]  # Select the first match
   }
+  
   if(rlang::is_empty(grp_file_name)){
-    message("Grouping file unfiltered was not located for ",study)
-  }else{
-      unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table.tsv", sep=""),
-                                                                 paste("Studies", "/", study, "/",grp_file_name, sep=""))
-      unfilt_study_tab[["rare"]][[study]] <- Read_study_table(paste("Studies", "/", study, "/", study, "_ASVs_table_rare.tsv", sep=""),
-                                                              paste("Studies", "/", study,"/",grp_file_name, sep=""))
+    if (study == "MIDASim_param") {
+      address_nonrare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table.tsv", sep="")
+      address_rare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table_rare.tsv", sep="")
+      grp_address <- paste("simulation_studies/",study, "/simulated", study, "_meta.tsv", sep="")
+    } else {
+      message("Grouping file unfiltered was not located for ",study)
+    }
+  } else{
+    address_nonrare <- paste("Studies/", study, "/", study, "_ASVs_table.tsv", sep="")
+    address_rare <- paste("Studies/", study, "/", study, "_ASVs_table_rare.tsv", sep="")
+    grp_address <- paste("Studies/", study, "/", grp_file_name, sep="")
   }
+  unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(address_nonrare, grp_address)
+  unfilt_study_tab[["rare"]][[study]] <- Read_study_table(address_rare, grp_address)
 }
 
 saveRDS(unfilt_study_tab, "data/unfilt_study_tab.RDS")
 saveRDS(filt_study_tab, "data/filt_study_tab.RDS")
 saveRDS(unfilt_results, "data/unfilt_results.RDS")
 saveRDS(filt_results, "data/filt_results.RDS")
-```
-## Rarefy simulation data
 
-We rarefy the simulated data according to the paper. The read depth is set to be the lowest read depth of any sample in the dataset with over 2000 reads. Samples below this threshold are discarded. 
-
-```{r}
-library(vegan)
-
-sim_data_asv <- read.table("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", sep="\t", 
-                            header=T, 
-                            row.names = 1,
-                            comment.char = "", 
-                            quote="", 
-                            check.names = F)
-
-### according to the paper
-sim_data_asv_table_rare <- data.frame(t(GUniFrac::Rarefy(t(sim_data_asv), depth=2000)$otu.tab.rff), check.rows=F, check.names=F)
-
-### home-brewed method that doesn't work
-read_depth <- colSums(sim_data_asv) # calculate read depth for each sample
-
-filtered_samples <- read_depth[read_depth >= 2000] # filter out samples with <2000 reads
-asv_table_filtered <- sim_data_asv[, names(filtered_samples), drop = FALSE]
-rarefaction_depth <- min(filtered_samples)
-
-sim_data_asv_table_rare <- t(apply(asv_table_filtered, 2, function(x) {
-  if (sum(x) > rarefaction_depth) {
-    rarefy(x, rarefaction_depth)
-  } else {
-    x  # No rarefaction if already below the depth
-  }
-}))
-
-write.table(sim_data_asv_table_rare, file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv", sep="\t", 
-                            col.names = NA,
-                            quote= FALSE)
 ```
 
 ## Compute PERMANOVA on Aitchison's distance
-
-```{r}
-library(parallelDist)
-
-pseudocount_and_clr <- function(in_df, pseudocount = 1) {
-  # Adds pseudocount to all samples and applies centred log-ratio transformation.
-  # Note that this functions assumes that columns are samples and rows are features.
-
-  return(as.data.frame(apply(in_df + pseudocount,
-                             2,
-                             function(x){log(x) - mean(log(x))})))
-}
-
-# Read in ASV tables (unfiltered and filtered as well as rarefied or not for each).
-unfilt_study_tab  <- readRDS("/home/jacob/GitHub_Repos/Hackathon_testing/Data/unfilt_study_tab_21_04_07.RDS")
-filt_study_tab <- readRDS("/home/jacob/GitHub_Repos/Hackathon_testing/Data/filt_study_tab_21_04_07.RDS")
-
-# Read in sample groups for each dataset.
-meta_tables <- list()
-for (study in names(filt_study_tab$nonrare)) {
-
-  # The metadata table files have various file naming schemes so there are a few to try:
-  meta_path1 <- paste("/home/jacob/projects/HACKATHON_ANCOM_FIX_21_03_13/Hackathon/Studies/", study, "/", study, "_meta.tsv", sep = "")
-  meta_path2 <- paste("/home/jacob/projects/HACKATHON_ANCOM_FIX_21_03_13/Hackathon/Studies/", study, "/", study, "_metadata.tsv", sep = "")
-  meta_path3 <- paste("/home/jacob/projects/HACKATHON_ANCOM_FIX_21_03_13/Hackathon/Studies/", study, "/", study, "_metadata.csv", sep = "")
-  
-  if (file.exists(meta_path1)) {
-    meta_tables[[study]] <- read.table(file = meta_path1, header = TRUE, sep = "\t", row.names = 1, stringsAsFactors = FALSE)
-  } else if (file.exists(meta_path2)) {
-    meta_tables[[study]] <- read.table(file = meta_path2, header = TRUE, sep = "\t", row.names = 1, stringsAsFactors = FALSE)
-  } else if (file.exists(meta_path3)) {
-    meta_tables[[study]] <- read.table(file = meta_path3, header = TRUE, sep = "\t", row.names = 1, stringsAsFactors = FALSE)
-  } else {
-    print(study)
-    stop("Metadata file not found.")
-  }
-}
-
-PERMANOVA_output <- data.frame(matrix(NA, nrow = 38, ncol = 9))
-rownames(PERMANOVA_output) <- names(filt_study_tab$nonrare)
-colnames(PERMANOVA_output) <- c("dataset",
-                                "filt_nonrare_R2", "filt_nonrare_P", "filt_rare_R2", "filt_rare_P",
-                                "unfilt_nonrare_R2", "unfilt_nonrare_P", "unfilt_rare_R2", "unfilt_rare_P")
-PERMANOVA_output$dataset <- names(filt_study_tab$nonrare)
-
-num_threads <- 30
-
-for (study in names(filt_study_tab$nonrare)) {
-
-  message("Running ", study, " dataset")
-  
-  unfilt_nonrare_samples <- colnames(unfilt_study_tab$nonrare[[study]])[which(colnames(unfilt_study_tab$nonrare[[study]]) %in% rownames(meta_tables[[study]]))]
-  unfilt_nonrare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(unfilt_study_tab$nonrare[[study]][, unfilt_nonrare_samples])), method = "euclidean", threads = num_threads)
-  unfilt_nonrare_ASV_aitchison_formula <- as.formula(unfilt_nonrare_ASV_aitchison ~ meta_tables[[study]][unfilt_nonrare_samples, 1])
-  unfilt_nonrare_ASV_aitchison_permanova <- data.frame(adonis(formula = unfilt_nonrare_ASV_aitchison_formula, permutations = 999)$aov.tab)
-  PERMANOVA_output[study, c("unfilt_nonrare_R2", "unfilt_nonrare_P")] <- as.numeric(unfilt_nonrare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
-  
-  unfilt_rare_samples <- colnames(unfilt_study_tab$rare[[study]])[which(colnames(unfilt_study_tab$rare[[study]]) %in% rownames(meta_tables[[study]]))]
-  unfilt_rare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(unfilt_study_tab$rare[[study]][, unfilt_rare_samples])), method = "euclidean", threads = num_threads)
-  unfilt_rare_ASV_aitchison_formula <- as.formula(unfilt_rare_ASV_aitchison ~ meta_tables[[study]][unfilt_rare_samples, 1])
-  unfilt_rare_ASV_aitchison_permanova <- data.frame(adonis(formula = unfilt_rare_ASV_aitchison_formula, permutations = 999)$aov.tab)
-  PERMANOVA_output[study, c("unfilt_rare_R2", "unfilt_rare_P")] <- as.numeric(unfilt_rare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
-
-  filt_nonrare_samples <- colnames(filt_study_tab$nonrare[[study]])[which(colnames(filt_study_tab$nonrare[[study]]) %in% rownames(meta_tables[[study]]))]
-  filt_nonrare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(filt_study_tab$nonrare[[study]][, filt_nonrare_samples])), method = "euclidean", threads = num_threads)
-  filt_nonrare_ASV_aitchison_formula <- as.formula(filt_nonrare_ASV_aitchison ~ meta_tables[[study]][filt_nonrare_samples, 1])
-  filt_nonrare_ASV_aitchison_permanova <- data.frame(adonis(formula = filt_nonrare_ASV_aitchison_formula, permutations = 999)$aov.tab)
-  PERMANOVA_output[study, c("filt_nonrare_R2", "filt_nonrare_P")] <- as.numeric(filt_nonrare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
-  
-  filt_rare_samples <- colnames(filt_study_tab$rare[[study]])[which(colnames(filt_study_tab$rare[[study]]) %in% rownames(meta_tables[[study]]))]
-  filt_rare_ASV_aitchison <- parallelDist(x = t(pseudocount_and_clr(filt_study_tab$rare[[study]][, filt_rare_samples])), method = "euclidean", threads = num_threads)
-  filt_rare_ASV_aitchison_formula <- as.formula(filt_rare_ASV_aitchison ~ meta_tables[[study]][filt_rare_samples, 1])
-  filt_rare_ASV_aitchison_permanova <- data.frame(adonis(formula = filt_rare_ASV_aitchison_formula, permutations = 999)$aov.tab)
-  PERMANOVA_output[study, c("filt_rare_R2", "filt_rare_P")] <- as.numeric(filt_rare_ASV_aitchison_permanova[1, c("R2", "Pr..F.")])
-  
-}
-
-write.table(x = PERMANOVA_output,
-            file = "/home/gavin/github_repos/hackathon/Comparison_of_DA_microbiome_methods/Misc_datafiles/aitchison_permanova_results.tsv",
-            row.names = FALSE, col.names = TRUE, quote = FALSE, sep = "\t")
-```
+see calc_aitchison_permanova.qmd
 
 ## Analysis of Figure 1 from the Paper
 
@@ -1010,13 +872,9 @@ hackathon_metadata_filt <- read.table("data/metadata.txt",
                                       quote = "")
 rownames(hackathon_metadata_filt) <- hackathon_metadata_filt$Dataset
 
-  #remove ob_zupanic
-  ## dataset removed due to filtering removing all features
-  ## fixed prefix refers to the removal of this dataset
-  #hackathon_metadata_filt <- hackathon_metadata_filt[-which(rownames(hackathon_metadata_filt) == "ob_zupancic"), ]
-
 ## Get sample sizes based on number of columns per dataset
 dataset_sample_sizes <- sapply(filt_study_tab$nonrare, ncol)
+dataset_sample_sizes#[rownames(hackathon_metadata_filt)]
 hackathon_metadata_filt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_filt)])
 
 #load in permanova results from aitchisons distance with a 1 pseudocount
@@ -1046,7 +904,6 @@ colnames(filt_sig_percent_scaled) <- fixed_ds_names
 
 colnames(filt_sig_percent_scaled)
 rownames(filt_sig_percent_scaled)
-
 
 ## fix tool names now...
 tool_rename <- tool_names[rownames(filt_sig_percent_scaled)]
@@ -1180,7 +1037,7 @@ fix_raw_counts_unfilt <- fix_raw_counts_unfilt[sort(rownames(fix_raw_counts_unfi
 
 The unfiltered heatmap is generated with similar settings as the filtered one, including metadata annotations.
 
-```{R}
+```{r}
 # HEATMAP CREATION
 unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
                            clustering_method = "complete",
@@ -1237,8 +1094,7 @@ hackathon_metadata_filt <- hackathon_metadata_filt[rownames(filt_sig_percent_fix
 filt_rhos <- list()
 filt_ps <- list()
 
-filt_dataset_characteristics <- c("log(Sample size)", "Aitchson's Dist. Effect Size", "log(Aitch. dist. effect size)",
-                                  "Sparsity", "Richness", "log(Max read depth)", "log(Read depth range)", "Read depth variation")
+filt_dataset_characteristics <- c("log(Sample size)", "Aitchson's Dist. Effect Size", "log(Aitch. dist. effect size)","Sparsity", "Richness", "log(Max read depth)", "log(Read depth range)", "Read depth variation")
 
 #loop through each tool
 for(i in 1:length(colnames(filt_sig_percent_fix))){
