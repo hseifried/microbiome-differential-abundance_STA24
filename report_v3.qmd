@@ -1400,7 +1400,7 @@ corrplot(as.matrix(unfilt_rhos_df[,-3]),
 #write.table(x=unfilt_pvals_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2A_pval.csv", col.names = NA, row.names = T, quote=F, sep=",")
 ```
 
-## Rho values to report in main text
+### Rho values
 
 ```{r rho_val}
 print("Filtered")
@@ -1411,6 +1411,78 @@ print("========================")
 print("Unfiltered")
 sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
 
+```
+
+## Time Analysis
+
+A function reads in the number of seconds it took for the different DA tools to process the filtered and non-filtered results. The times are then normalized by the size of the dataset and visualized in bar plots. We excluded ANCOM-II because it took roughly a day to process all datasets.
+
+```{r}
+read_times <- function(results_type, hackathon_study_ids) {
+  time_df <- list()
+  for (study in hackathon_study_ids) {
+    path <- file.path("Studies_wo_ANCOM/", study, results_type, "time_file.txt" ) 
+    if (!file.exists(path)) {
+      warning(paste("File not found for study:", study))
+      next
+    }
+    
+    lines <- readLines(path)
+    tools <- c()
+    times <- c()
+    
+    # determine dataset size using the first tool
+    first_tool <- "Deseq2"
+    first_tool_path <- file.path("Studies_wo_ANCOM", study, results_type, paste0(first_tool, "_out"), paste0(first_tool, "_results.tsv"))
+    data <- read.delim(first_tool_path, header = TRUE)
+    dataset_size <- nrow(data)
+
+    for (line in lines) {
+      match <- regexec("^(.*?) took\\s+(\\d+(\\.\\d+)?)\\s+seconds", line)
+      extracted <- regmatches(line, match)
+      
+      if (length(extracted[[1]]) > 0) {
+        tool_name <- extracted[[1]][2] # Add tool name
+        
+        if (tool_name == "Filtering") {
+          next
+        }
+        
+        tool_time <- as.numeric(extracted[[1]][3])
+        results_path <- file.path("Studies_wo_ANCOM", study, results_type, tool_name, paste0(tool_name, "_results.tsv"))
+        normalized_time <- tool_time / dataset_size # normalize time by dataset size
+        tools <- c(tools, tool_name)  
+        times <- c(times, normalized_time)
+      }
+    }
+    time_df[[study]] <- data.frame(Tool = tools, TimeInSeconds = times, stringsAsFactors = FALSE)
+  }
+ 
+  return(time_df)
+}
+
+times_No_filt <- read_times("No_filt_Results", hackathon_study_ids)
+times_Filt <- read_times("Filt_Results", hackathon_study_ids)
+
+# visualize as bar plots
+# Non-filtered
+combined_times_No_filt <- do.call(rbind, lapply(names(times_No_filt), function(study) { cbind(Study = study, times_No_filt[[study]])
+}))
+
+ggplot(combined_times_No_filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Unfiltered)", x = "Tool", y = "Time normalized by dataset size") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+# Filtered
+combined_times_Filt <- do.call(rbind, lapply(names(times_Filt), function(study) {
+  cbind(Study = study, times_Filt[[study]])
+}))
+
+ggplot(combined_times_Filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Filtered)", x = "Tool", y = "Time, normalized by dataset size") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) 
 ```
 
 # Discussion
