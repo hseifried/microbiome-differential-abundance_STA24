@@ -1,0 +1,1513 @@
+---
+title: "Comparative Analysis of Differential Abundance Methods: "
+subtitle: "Insights from 16S rRNA Data Across 13 Real and 1 Simulated Datasets"
+author: "Hannah Seifried, Zoë Marolf and Maurin Widmer "
+date: today
+output: html
+self-contained: true
+toc: false
+number-sections: true
+bibliography: bibliography.bibtex
+csl: ieee.csl
+fontsize: 10pt
+format:
+  html:
+    code-fold: true
+abstract: "In this report, we analyze how the proportion of significant features differ across 14 datasets using 7 widely used DA tools, including ANCOM, DESeq2, edgeR, limma, and the Wilcoxon test. 13 datasets are based on the article *`Microbiome differential abundance methods produce different results across 38 datasets`* by Nearing et al. @nearing2022microbiome, and one is a simulated dataset. The results are summarized in a heatmap to visually compare the performance of these methods and highlight key patterns in their outcomes."
+---
+
+# Introduction
+
+Studying microbial communities using 16S rRNA gene sequencing has become an essential part of microbiome research. This method helps researchers understand the diversity and abundance of microorganisms in different environments, providing important insights into how these communities function and interact. However, interpreting the results from these studies can be challenging, as different methods often produce varying results depending on the datasets and analytical approaches used, leading to inconsistencies in identifying which microbes are more or less abundant under specific conditions. This problem is particularly evident in the comparative study by Nearing et al. @nearing2022microbiome. The researchers analyzed 38 datasets and found significant differences in how DA methods performed, emphasizing the need for thorough testing to ensure reliable and reproducible results.
+
+In this report, we aim to recreate the first two figures presented in Nearing et al's study. These figures illustrate the variability in results when using different differential abundance (DA) tools and explore factors that might contribute to this variability.
+
+We chose this paper because it contains many methods we encountered over the course of the past semester. The report details the subset DA tools and datasets we selected, how we simulated a synthetic dataset for reference, and the data processing and analysis steps required to reproduce Figures 1 and 2.
+
+# Methods
+
+The primary aim of this work was to assess the comparative performance of commonly used DA methods across a diverse range of 16S rRNA gene datasets. Given the nature of this study, the “correct” results were not known; the focus was on evaluating the similarity between tools.
+
+This work builds upon the findings from the paper:\
+*“Microbiome differential abundance methods produce different results across 38 datasets.”* [**Nearing, Douglas et al. Nature Communications.**](https://www.nature.com/articles/s41467-022-28034-z)
+
+The resources (code and data) referenced in the paper are accessible via:
+
+\- **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods)
+
+\- **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
+
+## Data selection
+
+13 of the datasets we used had been preprocessed in the original paper and were available to us in table format with ASV abundances. Rarefied tables for the datasets were also available. [GitHub](https://github.com/sta426hs2024/project-microbiome-da/blob/64cd06ac35b791467076605f8c0c76fd06515280/Studies.zip)
+
+The datasets used in this analysis represent a diverse range of environments and sample types, spanning soil, marine, freshwater, and human-associated microbiomes. The sequencing method used to generate the datasets is primarily Illumina-based, with HiSeq and MiSeq platforms being utilized for 16S rRNA gene sequencing across various environmental and human-associated samples.
+
+The 13 datasets we selected are listed in the following table:
+
+| Study Name        | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth |
+|------------|------------|------------|------------|------------|------------|
+| ArcticFireSoils   | Soil        | Fires           | 1465        | V4         | 6220         |
+| ArcticTransects   | Soil        | Arctic          | 2468        | V4         | 3272         |
+| art_scher         | Human       | RA              | 59          | V4         | 65455        |
+| asd_son           | Human       | ASD             | 102         | V1-V2      | 4781.5       |
+| cdi_schubert      | Human       | C. diff         | 103         | V4         | 6220         |
+| edd_singh         | Human       | Inf             | 46          | V1-V2      | 3272         |
+| hiv_noguerajulian | Human       | HIV             | 102         | V1-V2      | 6220         |
+| ibd_papa          | Human       | IBD             | 136         | V4         | 7171.5       |
+| MALL              | Human       | ALL             | 136         | V4         | 6220         |
+| ob_goodrich       | Human       | OB              | 136         | V4         | 3272         |
+| par_scheperjans   | Human       | Par             | 136         | V4         | 4781.5       |
+| sw_sed_detender   | Marine      | Sediment        | 102         | V4         | 6220         |
+| wood_plastic_kesy | Marine      | Plastic         | 36          | V4-V5      | 4781.5       |
+
+The folder structure was organized as follows:\
+`…/project-microbiome-da/Studies/study_name/...`
+
+## Differential Abundance Testing
+
+Initially, all DA tools were run using a docker image provided by the originial paper. A downstream analysis, however, showed that the output of the script did not match the results of the paper. We therefore ran each tool separately, using scripts also provided by the original paper. Each tool was run for unfiltered and filtered ASV tables, where ASVs found in fewer than 10% of samples were removed. Most tools are intended for absolute abundances. As sequencing data are relative, however, the centered log-ratio (CLR) transformation is applied to turn the numbers into ratios of read counts between different taxa within a sample. Two tools, the t-test and one Wilcoxon test were run with rarefied tables, as this is the recommended input data for these tools. More information on rarefaction can be found below. We kept the alpha-value of 0.05 for our significance cutoff and FDR adjusted p-values as in the paper. p-values are corrected using the Benjamini-Hochberg method.
+
+### ANCOM-II
+
+Log-ratios are calculated for each feature, then tested for significance using Wilcoxon rank-sum tests. The proportion of tests that are significant is calculated, this is called the W-statistic. A detection threshold is applied to identify differentially abundant ASVs @mandal2015analysis.
+
+### DESeq2
+
+Size factors are estimated to normalize library sizes. A negative binomial distribution is used to model the count data using two parameters, mean and dispersion. Bayesian shrinkage is employed to shrink the dispersion estimates toward the trend line. A Wald test identifies significant ASVs @love2014moderated.
+
+### edgeR
+
+Relative log expression normalization is applied to the table. Tagwise dispersion estimates (for each ASV) are shrunk using Bayesian shrinkage. An exactTest is used to identify significant features @chen2024edger.
+
+### limma voom (TMM and TMMwsp)
+
+Data is normalized using the Trimmed Mean of M-values (TMM) method or TMM with Singleton Pairing method. Voom transforms the counts into log2-CPM values and estimates precision weights for each sample. Limma then fits a linear model, and Bayes is used to compute moderated t-statistics and p-values @law2014voom.
+
+### t-test (rare)
+
+Total sum scaling normalization is applied to the feature table. An unpaired Welch's t-test identifies significant ASVs @baldi2001bayesian.
+
+### Wilcoxon (CLR and rare)
+
+Wilcoxon rank-sum tests are applied to each feature to compare specified sample groupings. CLR transformed abundances as well as raw feature abundances are tested @saha2016novel.
+
+### Pipeline and Scripts
+
+The analysis pipelines and associated scripts were adapted from the provided GitHub repository. A new **"scripts"** folder was created under the main project directory to house custom scripts for running and managing the tools.
+
+#### Scripts Overview
+
+-   **`code.qmd`** the overall pipeline code of this report
+-   **`simulation.qmd`** simulates an additional dataset with MIDASim
+-   **`scripts/cp_metadata_to_meta.sh`** Standardizes metadata file names (`study_metadata.tsv` to `study_meta.tsv`) for compatibility
+-   **`scripts/Run_Tools_Filtering.qmd`** and **`scripts/Run_Tools_simulation_studies_Filtering.qmd`** 
+    -   Filters datasets by a cutoff of 10%
+    -   Ran all tools on all filtered datasets from the paper and the simulated dataset
+-   **`scripts/Run_Tools_NoFiltering.qmd`** and **`scripts/Run_Tools_simulation_studies_NoFiltering.qmd`** ran all tools on all unfiltered datasets from the paper and the simulated dataset
+-   **`scripts/Run_Tools.sh`** runs all qmd files in parallel (`Run_Tools_(No)Filtering.qmd`, `Run_Tools_simulation_studies_(No)Filtering.qmd`)
+-   **`scripts/calc_aitchison_permanova.qmd`** computes PERMANOVA on Aichison's distance between the two sample groups for each tested dataset
+-   **`scripts/total_time.sh`** counts the overall time of each `time_file.txt`
+-   **`scripts/origdata_to_data.sh`** reduces the data downloaded to include only the studies and tools used in this project
+-   **`scripts/run_all.sh`**
+    -   This was the initial script for running all tools on the docker image provided by the paper
+    -   Runs all selected tools on all datasets under two conditions: **No filtering** (`no_filt_Results` folder; 0% prevalence filter) and **Filtered** (`Filt_Results` folder; 10% prevalence filter)
+    -   Rarefaction depth: 2000
+
+### Execution Environment
+
+All analyses were conducted within a Docker environment to ensure reproducibility and compatibility: 
+-     **Docker Image**: [dockerdkd/hackathon2021](https://hub.docker.com/r/dockerdkd/hackathon2021) 
+-     Further instructions were available on the [project wiki](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/wiki/Run-multiple-DA-tools-on-datasets-using-Docker-Image) website
+
+Commands used to manage execution: 
+-     **Run pipelines**: `chmod u+x scripts/Run_Tools.sh` and to run `./scripts/Run_Tools.sh`
+-     **Track total time**: `chmod u+x scripts/total_time.sh`and to run  `./scripts/total_time.sh`
+
+### Results Organization
+
+The results for each dataset were organized into two main subfolders: 
+-     **No_filt_Results**: contains results generated without applying any prevalence filtering (0%) 
+-     **Filt_Results**: contains results generated with a 10% prevalence filter
+
+Within each of these subfolders, results were stored tool-wise: `…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`
+
+Each dataset directory therefore included the following: 
+-     **Results Files**: a `tool_results.tsv` file for each tool used in the analysis 
+-     **Timing Information**: a `time_file.txt` file documenting the execution time for each tool, including preprocessing and filtering steps
+
+This systematic organization facilitated comparisons across tools and datasets under different conditions.
+
+### Performance
+
+The entire analysis pipeline, which included running all selected differential abundance tools across all datasets, was completed in approximately 83,115 seconds, equivalent to roughly 23 hours. This computation was performed on a Linux Ubuntu 20.04 LTS system equipped with a modern CPU featuring 8 cores. To maximize efficiency, the `parallel` command was utilized, enabling the workload to be distributed across multiple cores for concurrent execution.
+
+By leveraging the provided Docker environment, the analysis pipelines could be run seamlessly without the need for individual tool installations. The execution time recorded in the `time_file.txt` files for each dataset provided a detailed breakdown of the processing duration for each tool, including preprocessing and filtering steps. This efficient setup ensured a streamlined workflow while maintaining consistency and reproducibility across all analyses.
+
+After preparing the data, we can compare the numbers of significant hits between tools. This workflow we describe in the following sections as chunks of code with explanations throughout. We start with the simulation of the additional data sets and then describe the analysis and creation of the figures.
+
+### Setup
+
+First, we load essential libraries, such as corrplot, pheatmap, and ggplot2, which are used for visualizing the results and performing statistical tests. We then define the root directory for the project, ensuring all data files are in the correct path.
+
+```{r libraries, message=FALSE, error=FALSE, warning=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+
+# Libraries for Simulation
+#BiocManager::install("HMP2Data")
+#install.packages("devtools")
+#devtools::install_github("mengyu-he/MIDASim", build_vignettes = T, force = T)
+#vignette("MIDASim_vignette", package = "MIDASim")
+library(MIDASim)
+library(HMP2Data)
+library(dplyr)
+
+# Libraries for Analysis
+library(corrplot)
+library(pheatmap)
+library(gridExtra)
+library(ggplot2)
+
+### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
+knitr::opts_knit$set(root.dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
+```
+
+### Simulating microbiome data with MIDASim
+
+The MIDASim package (v0.1.0) was used to simulate a microbiome dataset. The model can be used in non-parametric, which uses a rank-based approach and resembles the template data better, or parametric mode, which uses a three-parameter gamma distribution, allowing users more freedom to manually change the parameters. We tried both and chose to use the latter in case we had enough time to add more simulated datasets with different parameters.
+
+A microbiome dataset of patients with Inflammatory Bowel Disease (IBD) was used as a template dataset (HMP2): [GitHub](https://github.com/mengyu-he/MIDASim/tree/master%20or%20Lloyd-Price,%20J.,%20Arze,%20C.,%20Ananthakrishnan,%20A.N.%20et%20al.%20Multi-omics%20of%20the%20gut%20microbial%20ecosystem%20in%20inflammatory%20bowel%20diseases.%20Nature%20569,%20655–662%20(2019).%20https://doi.org/10.1038/s41586-019-1237-9.). The data can be directly loaded through:
+
+```{r ibd_data, message=FALSE, warning=FALSE}
+data("count.ibd")
+```
+
+Samples with library sizes smaller than 3000 and taxa that appear in less than 2 samples are filtered out.
+
+```{r ibd_data2, message=FALSE, warning=FALSE}
+IBD16S()
+
+count.ibd = t(IBD16S_mtx[, colSums(IBD16S_mtx)>3000])
+count.ibd = count.ibd[, colSums(count.ibd>0)>1]
+
+dim(count.ibd)
+```
+
+The function MIDASim.setup() fits the underlying MIDASim model based on the template data in two steps: first, the presence-absence relationship between taxa is modeled and then the non-zero values are generated. and returns the estimated parameters for microbiome simulation. The MIDAS model can then be modified before being used to simulate microbiome data.
+
+```{r parametric_mode, message=FALSE, warning=FALSE}
+count.ibd.setup_param = MIDASim.setup(otu.tab = count.ibd, mode = 'parametric')
+
+count.ibd.modified_param = MIDASim.modify(count.ibd.setup_param, 
+                                   lib.size = NULL,
+                                   mean.rel.abund = NULL,
+                                   gengamma.mu = NULL,
+                                   sample.1.prop = NULL,
+                                   taxa.1.prop = NULL) # option to modify library sizes, taxa relative abundances, the location parameters in the parametric model, taxa proportion of non-zero cells, number of samples.
+
+simulated.data_param = MIDASim(count.ibd.modified_param) # simulate microbiome data
+summary(simulated.data_param)
+```
+
+The simulated data is now exported. The relative abundance or count table (sim_count) in the output corresponds to the ASVs table.
+
+```{r eport_sim_data, message=FALSE, warning=FALSE}
+# Save ASVs table (simulated counts)
+write.table(simulated.data_param$sim_count, 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv",
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = TRUE, 
+            col.names = NA)
+# simulation_studies/
+```
+
+```{r assign_id, message=FALSE, warning=FALSE}
+# Assign Sample IDs
+rownames(simulated.data_param$sim_01) <- paste0("Sample", 1:146)
+rownames(simulated.data_param$sim_rel) <- paste0("Sample", 1:146)
+rownames(simulated.data_param$sim_count) <- paste0("Sample", 1:146)
+
+# Create metadata table
+meta_param <- data.frame(sampleid = rownames(simulated.data_param$sim_count),
+                   group = sample(c("Healthy", "Disease"), 146, replace = TRUE))
+
+# Save metadata
+write.table(meta_param, 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_meta.tsv", 
+            sep = "\t", 
+            quote = FALSE, 
+            row.names = FALSE,
+            col.names = TRUE)
+```
+
+Now we create a taxonomy table by merging ASV counts with taxonomic information. To do this, we need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
+
+```{r create_taxtab, message=FALSE, warning=FALSE}
+# Get the simulated ASV counts
+param_asv_df <-  t(as.data.frame(simulated.data_param$sim_count))
+
+# Get the taxonomy information (Genus level)
+data("IBD16S_tax")
+taxa_info <- as.data.frame(IBD16S_tax)  
+taxa_info$ASV <- rownames(taxa_info)  
+
+all(colnames(simulated.data_param$sim_count) %in% rownames(IBD16S_tax))
+
+# Merge the ASV counts with the full taxonomy information
+asv_param_with_taxonomy <- merge(param_asv_df, 
+                                 taxa_info, 
+                                 by.x = "row.names", 
+                                 by.y = "ASV", 
+                                 all.x = TRUE)
+```
+
+Aggregate the counts by genus and export the genus table.
+```{r create_taxtab3, message=FALSE, warning=FALSE}
+genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
+  mutate(`#OTU ID` = paste("k__", Kingdom, 
+                           "._.p__", Phylum, 
+                           "._.c__", Class, 
+                           "._.o__", Order, 
+                           "._.f__", Family, 
+                           "._.g__", Genus, 
+                           sep = "")) %>%
+  select(`#OTU ID`, starts_with("Sample"))
+
+write.table(genus_table_taxonomy_param,
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_genus_table.tsv",
+            sep = "\t", 
+            quote = FALSE,
+            row.names = FALSE, 
+            col.names = TRUE)
+```
+
+And rarefy at a depth of 2000 to compute the rarefied tables.
+```{r, warning=FALSE, message=FALSE, warning=FALSE}
+library(vegan)
+
+sim_data_asv <- read.table("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", sep="\t", 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
+
+### according to the paper
+sim_data_asv_table_rare <- data.frame(t(GUniFrac::Rarefy(t(sim_data_asv), depth=2000)$otu.tab.rff), check.rows=F, check.names=F)
+
+write.table(sim_data_asv_table_rare, 
+            file = "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv", 
+            sep="\t",
+            col.names = NA,
+            quote= FALSE)
+```
+
+This concludes the simulations done for this project and we proceed with the analysis of the datasets and the comparison between different tools.
+
+### Initialize dataset and tool IDs
+
+We set up a list of study names and their corresponding labels for the datasets used in this analysis. We also define the DA tools that will be used in the analysis.
+
+```{r setup_data, include=FALSE, message=FALSE, warning=FALSE}
+Data_set_names <- c( ArcticFireSoils="Soil - Fires",
+                     ArcticTransects="Soil - Arctic",
+                     art_scher="Human - RA",
+                     asd_son= "Human - ASD",
+                     cdi_schubert="Human - C. diff",
+                     edd_singh="Human - Inf",
+                     hiv_noguerajulian="Human - HIV",
+                     ibd_papa="Human - IBD",
+                     MALL="Human - ALL",
+                     ob_goodrich="Human - OB",
+                     par_scheperjans="Human - Par",
+                     sw_sed_detender="Marine - Sediment",
+                     wood_plastic_kesy="Marine - Plastic",
+                     MIDASim_param="Human - IBD (simulated)")
+
+hackathon_study_ids <- c("ArcticFireSoils",
+                         "ArcticTransects",
+                         "art_scher",
+                         "asd_son",
+                         "cdi_schubert",
+                         "edd_singh",
+                         "hiv_noguerajulian",
+                         "ibd_papa",
+                         "MALL",
+                         "ob_goodrich",
+                         "par_scheperjans",
+                         "sw_sed_detender",
+                         "wood_plastic_kesy",
+                         "MIDASim_param")
+
+da_tools_out <- c("ANCOM_out",
+                  "Deseq2_out", 
+                  "edgeR_out",
+                  "t_test_rare_out", 
+                  "Wilcoxon_CLR_out", 
+                  "Wilcoxon_rare_out", 
+                  "limma_voom_tmm_out", 
+                  "Limma_voom_TMMwsp")
+
+tool_names <- c(ancom="ANCOM-II", 
+                deseq2="DESeq2", 
+                edger="edgeR", 
+                limma_voom_TMM="limma voom (TMM)", 
+                limma_voom_TMMwsp="limma voom (TMMwsp)",
+                ttestrare="t-test (rare)", 
+                wilcoxonclr="Wilcoxon (CLR)", 
+                wilcoxonrare="Wilcoxon (rare)")
+
+Metadata_renames <- c(log_N="log(Sample Size)", 
+                      R.squared="Aitchson's Dist. Effect Size", 
+                      log_R.squared="log(Aitch. Dist. Effect Size)", 
+                      Sparsity="Sparsity", 
+                      Richness="Richness",
+                      log_Depth="log(Max Read Depth)", 
+                      log_Depth_range="log(Read Depth Range)", 
+                      CoV_Depth="Read Depth Variation", 
+                      filtered_out_percent = "% below prev. cut-off")
+
+```
+
+
+### Tool Execution Validation
+
+This section ensures that all selected DA tools ran successfully on all datasets. It generates a **presence table** and verifies the existence of the expected output files for each tool and dataset. The function `generate_presence_table` is used to check whether the tool directories contain .tsv files, which are the results of the analysis.
+
+We iterate over each study and tool combination, confirming that the necessary results files exist in the specified directories. If any tools are missing or results are not found, the missing tools are logged and warnings are displayed.
+
+The function returns three key components: 
+-     **Presence Table**: A matrix indicating whether the output files for each tool exist for each dataset. 
+-     **File Paths**: file paths of the first .tsv file found in each tool directory 
+-     **Missing Tools**: list of tools that did not produce results for any given study. 
+
+Additionally, we generate and print the number of missing tools for both filtered and unfiltered result sets. This step helps ensure that the analysis was complete and that all expected tools were run on all datasets.
+
+```{r, message=FALSE, warning=FALSE}
+# Function to create the presence table and file paths
+generate_presence_table <- function(results_type, hackathon_study_ids, da_tools_out) {
+  # Initialize empty data frames
+  presence_table <- data.frame(matrix(FALSE, nrow = length(hackathon_study_ids), ncol = length(da_tools_out)))
+  da_tool_filepath <- data.frame(matrix(NA, nrow = length(hackathon_study_ids), ncol = length(da_tools_out)))
+  missing_tools <- list()
+  
+  # Set row and column names
+  rownames(presence_table) <- hackathon_study_ids
+  colnames(presence_table) <- da_tools_out
+  rownames(da_tool_filepath) <- hackathon_study_ids
+  colnames(da_tool_filepath) <- da_tools_out
+  
+  # Loop through each study and tool to check for .tsv files
+  for (study in hackathon_study_ids) {
+    for (tool in da_tools_out) {
+      if (study == "MIDASim_param") {
+        tool_dir <- file.path("simulation_studies", study, results_type, tool)
+        
+      } else {
+        tool_dir <- file.path("Studies", study, results_type, tool)
+      }
+      # Check if the tool directory exists
+      if (dir.exists(tool_dir)) {
+        # Check for .tsv files in the directory or its subdirectories
+        tsv_files <- list.files(tool_dir, pattern = "\\.tsv$", full.names = TRUE, recursive = TRUE)
+        if (length(tsv_files) >= 1) {
+          presence_table[study, tool] <- TRUE
+          da_tool_filepath[study, tool] <- tsv_files[1] # Use the first .tsv file
+        } else {
+          warning(paste("No .tsv files found in:", tool_dir))
+        }
+      } else {
+        warning(paste("Directory does not exist:", tool_dir))
+        missing_tools[[study]] <- c(missing_tools[[study]], tool)
+      }
+    }
+  }
+  
+  # Return a named list with the results
+  return(list(presence_table = presence_table, 
+              da_tool_filepath = da_tool_filepath, 
+              missing_tools = missing_tools))
+}
+
+# Generate presence and filepath results
+filt_results <- generate_presence_table("Filt_Results", hackathon_study_ids, da_tools_out)
+no_filt_results <- generate_presence_table("No_filt_Results", hackathon_study_ids, da_tools_out)
+
+# Extract specific components
+filt_results_presence <- filt_results$presence_table
+no_filt_results_presence <- no_filt_results$presence_table
+
+filt_tool_filepaths <- filt_results$da_tool_filepath
+no_filt_tool_filepaths <- no_filt_results$da_tool_filepath
+
+print(paste0("Missing tools for filtered: ", length(filt_results$missing_tools)))
+print(paste0("Missing tools for no filtered: ", length(no_filt_results$missing_tools)))
+missing_tools <- no_filt_results$missing_tools
+
+```
+
+### Read in Results of the DA Tools
+
+The function `read_hackathon_results` is used to read the output files from different DA tools into R, and organizes them into a list of data frames.
+
+Each tool's results are read from the corresponding `.tsv` file, with specific attention to the format of each tool’s output. After loading the results, we combine the adjusted p-values into a single table for comparison across tools (p-values are adjusted for multiple comparisons (FDR correction) for tools like Wilcoxon and t-test; for ANCOM, we perform specific processing).
+
+The function returns two objects: 
+-   **`raw_tables`**: list containing the raw results from each tool 
+-   **`adjP_table`**: combined table of adjusted p-values for each study and tool
+
+```{r, message=FALSE, warning=FALSE}
+read_hackathon_results <- function(study, results_folder){
+  # Read raw results for each DA tool and store them in a list
+  da_tool_filepath <- list()
+  
+  if (study == "MIDASim_param") {
+    da_tool_filepath[["ancom"]] <- paste("simulation_studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
+    da_tool_filepath[["deseq2"]] <- paste("simulation_studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
+    da_tool_filepath[["edger"]] <- paste("simulation_studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
+    da_tool_filepath[["ttestrare"]] <- paste("simulation_studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonclr"]] <- paste("simulation_studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonrare"]] <- paste("simulation_studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
+    da_tool_filepath[["limma_voom_TMM"]] <- paste("simulation_studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
+    da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("simulation_studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  } else {
+    da_tool_filepath[["ancom"]] <- paste("Studies", study, results_folder, "ANCOM_out/Ancom_res.tsv", sep = "/")
+    da_tool_filepath[["deseq2"]] <- paste("Studies", study, results_folder, "Deseq2_out/Deseq2_results.tsv", sep = "/")
+    da_tool_filepath[["edger"]] <- paste("Studies", study, results_folder, "edgeR_out/edgeR_res.tsv", sep = "/")
+    da_tool_filepath[["ttestrare"]] <- paste("Studies", study, results_folder, "t_test_rare_out/t_test_res.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonclr"]] <- paste("Studies", study, results_folder, "Wilcoxon_CLR_out/Wil_CLR_results.tsv", sep = "/")
+    da_tool_filepath[["wilcoxonrare"]] <- paste("Studies", study, results_folder, "Wilcoxon_rare_out/Wil_rare_results.tsv", sep = "/")
+    da_tool_filepath[["limma_voom_TMM"]] <- paste("Studies", study, results_folder, "limma_voom_tmm_out/limma_voom_tmm_res.tsv", sep="/")
+    da_tool_filepath[["limma_voom_TMMwsp"]] <- paste("Studies", study, results_folder, "Limma_voom_TMMwsp/limma_voom_tmmwsp_res.tsv", sep="/")
+  }
+  
+  da_tool_results <- list()
+  
+  for(da_tool in names(da_tool_filepath)) {
+    if(da_tool %in% c("ancom")) {
+      da_tool_results[[da_tool]] <- read.table(da_tool_filepath[[da_tool]], sep="\t", row.names=2, header=TRUE)
+    } else {
+      da_tool_results[[da_tool]] <- read.table(da_tool_filepath[[da_tool]], sep="\t", row.names=1, header=TRUE)
+    }
+  }
+  
+  # Combine corrected P-values into same table
+  all_rows <- c()
+  
+   for(da_tool in names(adjP_colname)) {
+     all_rows <- c(all_rows, rownames(da_tool_results[[da_tool]]))
+   }
+  all_rows <- all_rows[-which(duplicated(all_rows))]
+
+  adjP_table <- data.frame(matrix(NA, ncol=length(names(da_tool_results)), nrow=length(all_rows)))
+  colnames(adjP_table) <- names(da_tool_results)
+  rownames(adjP_table) <- all_rows
+  
+  for(da_tool in colnames(adjP_table)) {
+ 
+    if(da_tool %in% missing_tools) {
+       next
+    }
+    
+    if(da_tool == "ancom") {
+      
+      sig_ancom_hits <- which(da_tool_results[[da_tool]][, adjP_colname[[da_tool]]])
+      ancom_results <- rep(1, length(da_tool_results[[da_tool]][, adjP_colname[[da_tool]]]))
+      ancom_results[sig_ancom_hits] <- 0
+      adjP_table[rownames(da_tool_results[[da_tool]]), da_tool] <- ancom_results
+    
+    } else if(da_tool %in% c("wilcoxonclr", "wilcoxonrare", "ttestrare")) {
+      
+      # Need to perform FDR-correction on these outputs.
+      adjP_table[rownames(da_tool_results[[da_tool]]), da_tool] <- p.adjust(da_tool_results[[da_tool]][, adjP_colname[[da_tool]]], "fdr")
+    
+    } else {
+      adjP_table[rownames(da_tool_results[[da_tool]]), da_tool] <- da_tool_results[[da_tool]][, adjP_colname[[da_tool]]]
+    }
+  }
+
+  return(list(raw_tables=da_tool_results,
+              adjP_table=adjP_table))
+}
+```
+
+### Combine Corrected P-values into a Unified Table
+
+In this section, we define the column names corresponding to the adjusted p-values for each of the DA tools used in the analysis. These column names are important because each DA tool may use a different name for its corrected p-value column.
+
+The list `adjP_colname` is created to map the tools to their respective adjusted p-value column names.
+
+```{r comd_corr_p-val, message=FALSE, warning=FALSE}
+adjP_colname <- list()
+adjP_colname[["ancom"]] <- "detected_0.9"
+adjP_colname[["deseq2"]] <- "padj"
+adjP_colname[["edger"]] <- "FDR"
+adjP_colname[["ttestrare"]] <- "x"
+adjP_colname[["wilcoxonclr"]] <- "x"
+adjP_colname[["wilcoxonrare"]] <- "x"
+adjP_colname[["limma_voom_TMM"]] <- "adj.P.Val"
+adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
+```
+
+We use the read_hackathon_results function to read in the results for each study, for both filtered and unfiltered datasets. The function is applied to the list of study IDs, where each study's results are stored in the corresponding directory. The results are stored in two separate lists: 
+-   `filt_results` for the filtered results (Filt_Results) 
+-   `unfilt_results` for the unfiltered results (No_filt_Results) These results are loaded into a list for each study, making them ready for further processing or analysis.
+
+```{r res1, message=FALSE, warning=FALSE}
+filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Filt_Results")
+names(filt_results) <- hackathon_study_ids
+
+
+unfilt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "No_filt_Results")
+names(unfilt_results) <- hackathon_study_ids
+```
+
+### ASV Tables
+
+This section handles the reading of ASV tables and associated metadata for each study. The `Read_study_table` function is used to read the ASV table and metadata (grouping) files. It ensures that the number of samples in the ASV table matches the number of entries in the grouping metadata. If there is a mismatch, the ASV table is filtered to retain only the samples that match in both files.
+
+Two types of ASV tables are read: 
+-   **Rare ASV table**: Contains the rarefied ASVs, where the rarefied read depth was taken to be the lowest read depth of any sample in the dataset over 2000 reads (with samples below this threshold discarded). 
+-   **Non-rare ASV table**: Contains the full set of ASVs These tables are stored in the lists `filt_study_tab` and `unfilt_study_tab` for filtered and unfiltered data, respectively. The resulting ASV tables for each study are saved to files for later use.
+
+```{r, message=FALSE, warning=FALSE}
+Read_study_table <- function(address, grp_address){
+  #print(address)
+  #print(file.exists(address)) # Should return TRUE if the file exists
+  
+  file_1_line1 <- readLines(address, n = 1, encoding = "UTF-8")
+
+  if(grepl("Constructed from biom file", file_1_line1)){
+    ASV_table <- read.table(address, sep="\t", 
+                            skip=1, 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
+  }else{
+    ASV_table <- read.table(address, 
+                            sep="\t", 
+                            header=T, 
+                            row.names = 1,
+                            comment.char = "", 
+                            quote="", 
+                            check.names = F)
+  }
+  
+  # read in groupings data and filter table
+  #print(grp_address)
+  #print(file.exists(grp_address)) # Should return TRUE if the file exists
+  groupings <- read.table(grp_address, 
+                          sep="\t", 
+                          row.names = 1, 
+                          header=T, 
+                          comment.char = "", 
+                          quote="", 
+                          check.names = F)
+  
+  if (address %in% c("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", "simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table_rare.tsv")) {
+    rownames(ASV_table) <- paste("Sample", rownames(ASV_table), sep = "")
+    ASV_table <- as.data.frame(t(ASV_table))
+  } #else if (address %in% c("simulation_studies/MIDASim_param/Filt_Results/fixed_tables/MIDASim_param_ASVs_table_filt.tsv", "simulation_studies/MIDASim_param/Filt_Results/fixed_tables/MIDASim_param_ASVs_table_rare_filt.tsv")) {
+    #rownames(ASV_table) <- paste("Sample", rownames(ASV_table), sep = "")
+    #ASV_table <- as.data.frame(ASV_table)
+  #}
+  
+  
+  # number of samples
+  sample_num <- length(colnames(ASV_table))
+  grouping_num <- length(rownames(groupings))
+
+  # check if sample number is the same
+  # if they are not then get intersect and filter ASV table to only include those in grp file
+  if(sample_num != grouping_num){
+      rows_to_keep <- intersect(colnames(ASV_table), rownames(groupings))
+      ASV_table <- ASV_table[,rows_to_keep]
+  }
+  return(ASV_table)
+}
+
+
+filt_study_tab <- list()
+filt_study_tab[["rare"]] <- list()
+filt_study_tab[["nonrare"]] <- list()
+
+for (study in hackathon_study_ids){
+  #get file for grping file
+  grp_file_name <- list.files(path=paste("Studies/", study, sep=""), pattern = "_meta.*(tsv)|(csv)")
+  
+  if (length(grp_file_name) > 1) {
+    grp_file_name <- grp_file_name[1]  # Select the first match
+  }
+  
+  if(rlang::is_empty(grp_file_name)){
+    if (study == "MIDASim_param") {
+      address_nonrare <- paste("simulation_studies/",study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_filt.tsv", sep="")
+      address_rare <- paste("simulation_studies/",study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_rare_filt.tsv", sep="")
+      grp_address <- paste("simulation_studies/",study, "/simulated", study, "_meta.tsv", sep="")
+    } else {message("Grouping file filtered was not located for ", study)
+      }
+  } else{
+    address_nonrare <- paste("Studies/", study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_filt.tsv", sep="")
+    address_rare <- paste("Studies/", study, "/Filt_Results/fixed_tables/", study, "_ASVs_table_rare_filt.tsv", sep="")
+    grp_address <- paste("Studies/", study, "/",grp_file_name, sep="")
+  }
+  filt_study_tab[["nonrare"]][[study]] <- Read_study_table(address_nonrare, grp_address)
+  filt_study_tab[["rare"]][[study]] <- Read_study_table(address_rare, grp_address)
+}
+
+
+unfilt_study_tab <- list()
+unfilt_study_tab[["rare"]] <- list()
+unfilt_study_tab[["nonrare"]] <- list()
+
+for (study in hackathon_study_ids){
+   # get file for grping file
+  grp_file_name <- list.files(path=paste("Studies/", study,"/", sep=""), pattern = "_meta.*(tsv)|(csv)")
+  
+  if (length(grp_file_name) > 1) {
+    grp_file_name <- grp_file_name[1]  # Select the first match
+  }
+  
+  if(rlang::is_empty(grp_file_name)){
+    if (study == "MIDASim_param") {
+      address_nonrare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table.tsv", sep="")
+      address_rare <- paste("simulation_studies/",study, "/simulated", study, "_ASVs_table_rare.tsv", sep="")
+      grp_address <- paste("simulation_studies/",study, "/simulated", study, "_meta.tsv", sep="")
+    } else {
+      message("Grouping file unfiltered was not located for ",study)
+    }
+  } else{
+    address_nonrare <- paste("Studies/", study, "/", study, "_ASVs_table.tsv", sep="")
+    address_rare <- paste("Studies/", study, "/", study, "_ASVs_table_rare.tsv", sep="")
+    grp_address <- paste("Studies/", study, "/", grp_file_name, sep="")
+  }
+  unfilt_study_tab[["nonrare"]][[study]] <- Read_study_table(address_nonrare, grp_address)
+  unfilt_study_tab[["rare"]][[study]] <- Read_study_table(address_rare, grp_address)
+}
+
+saveRDS(unfilt_study_tab, "data/unfilt_study_tab.RDS")
+saveRDS(filt_study_tab, "data/filt_study_tab.RDS")
+saveRDS(unfilt_results, "data/unfilt_results.RDS")
+saveRDS(filt_results, "data/filt_results.RDS")
+
+```
+
+### Load Data and Calculate Dataset Statistics
+
+Here, we prepare for the analysis by loading pre-processed results and tables. Specifically, we load the filtered and unfiltered DA tool results as well as the ASV tables for both rarefied and non-rarefied data. These datasets serve as the foundation for generating the visualizations and analyses that follow.
+
+```{r data_prep, message=FALSE, warning=FALSE}
+filt_results <- readRDS("data/filt_results.RDS")
+unfilt_results <- readRDS("data/unfilt_results.RDS")
+
+unfilt_study_tab  <- readRDS("data/unfilt_study_tab.RDS")
+filt_study_tab <- readRDS("data/filt_study_tab.RDS")
+```
+
+We calculate various community metrics and dataset characteristics for the ASV tables. These metrics include sparsity, number of features, median read depth, median richness, depth range, and coefficient of variation (CoV) for depth range. This step is crucial for understanding the structural properties of each dataset and ensuring robust comparative analysis.
+
+We define custom functions to compute dataset-specific statistics. The `Calc_Other_community_metrics` function handles metrics for both rarefied and non-rarefied ASV tables, while `Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered out during preprocessing. These functions automate the extraction of meaningful statistics for each dataset.
+
+```{r metric_calc, function,message=FALSE, warning=FALSE}
+Calc_Other_community_metrics <- function(List_tab){
+  Dataset_Char <- list()
+  Dataset_Char[["rare"]] <- list()
+  Dataset_Char[["nonrare"]] <- list()
+  
+  message("Calculating Sparsity")
+  # deal with rare tables first
+  for(study in names(List_tab[["rare"]])){
+    study_table <- List_tab[["rare"]][[study]]                #get current study table
+    total_cells <- dim(study_table)[1] * dim(study_table)[2]  #get total number of cells
+    Sparsity <- length(which(study_table==0))/total_cells     #get sparsity
+    Dataset_Char[["rare"]][[study]][["Sparsity"]] <- Sparsity #assign Sparsity to data
+  }
+  # deal with nonrare tables
+    for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]                 #get current study table
+    total_cells <- dim(study_table)[1] * dim(study_table)[2]      #get total number of cells
+    Sparsity <- length(which(study_table==0))/total_cells         #get sparsity
+    Dataset_Char[["nonrare"]][[study]][["Sparsity"]] <- Sparsity  #assign Sparsity to data
+  }
+  
+  message("Calculating Number of Features")
+  # deal with rare tables
+  for(study in names(List_tab[["rare"]])){
+    study_table <- List_tab[["rare"]][[study]]
+    num_feats <- dim(study_table)[1] #tables are features x samples
+    
+    Dataset_Char[["rare"]][[study]][["Number of Features"]] <- num_feats
+  }
+  # deal with nonrare tables
+  for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]
+    num_feats <- dim(study_table)[1]
+    Dataset_Char[["nonrare"]][[study]][["Number of Features"]] <- num_feats
+  }
+
+  message("Calculating median read depth")
+  #deal with rare tables
+  for(study in names(List_tab[["rare"]])){
+    study_table <- List_tab[["rare"]][[study]]
+    median_depth <- median(colSums(study_table))
+    Dataset_Char[["rare"]][[study]][["Median Depth"]] <- median_depth
+  }
+  
+  #deal with nonrare tables
+  for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]
+    median_depth <- median(colSums(study_table))
+    Dataset_Char[["nonrare"]][[study]][["Median Depth"]] <- median_depth
+  }
+  
+  message("Calculating median richness")
+  #deal with rare tables
+  for(study in names(List_tab[["rare"]])){
+    study_table <- List_tab[["rare"]][[study]]
+    binary_study_table <- study_table
+    binary_study_table[binary_study_table > 0] <- 1
+    median_richness <- median(colSums(binary_study_table))
+    Dataset_Char[["rare"]][[study]][["Median Richness"]] <- median_richness
+  }
+  
+  #deal with nonrare tables
+  for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]
+    binary_study_table <- study_table
+    binary_study_table[binary_study_table > 0] <- 1
+    median_richness <- median(colSums(binary_study_table))
+    Dataset_Char[["nonrare"]][[study]][["Median Richness"]] <- median_richness
+  }
+  
+  message("Calculating depth range")
+  for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]
+    max_depth <- max(colSums(study_table))
+    min_depth <- min(colSums(study_table))
+    depth_range <- max_depth - min_depth
+    Dataset_Char[["nonrare"]][[study]][["Depth Range"]] <- depth_range
+    
+  }
+  
+  message("Calculate CoV for depth range")
+  for(study in names(List_tab[["nonrare"]])){
+    study_table <- List_tab[["nonrare"]][[study]]
+    mean_depth <- mean(colSums(study_table))
+    std_depth <- sd(colSums(study_table))
+    Cov <- std_depth/mean_depth
+    Dataset_Char[["nonrare"]][[study]][["Depth CoV"]] <- Cov
+  }
+  
+  return(Dataset_Char)
+}
+
+
+# Quickly calculate what percentage of ASVs were filtered out for the filtered tables.
+# Note that this is computed for the nonrare tables only as these are the only values used
+# in the manuscript for these analyses.
+Calc_percent_in_unfilt_only  <- function(filt_tab, unfilt_tab){
+  
+  prev_under_10percent.prev <- c()
+
+  for (study in names(filt_tab[["nonrare"]])) {
+    filt_ASV_count <- nrow(filt_tab[["nonrare"]][[study]])
+    unfilt_ASV_count <- nrow(unfilt_tab[["nonrare"]][[study]])
+    prev_under_10percent.prev <- c(prev_under_10percent.prev, ((unfilt_ASV_count - filt_ASV_count) / unfilt_ASV_count) * 100)
+  }
+  
+  names(prev_under_10percent.prev) <- names(filt_tab[["nonrare"]])
+  return(prev_under_10percent.prev)
+}
+```
+
+#### Function Testing and Validation
+
+To ensure the accuracy of our calculations, we test the functions on synthetic datasets. This step verifies that the functions perform as expected across a variety of scenarios, such as varying levels of sparsity, richness, and filtering.
+
+```{r func_testing_val, eval=F , message=FALSE, warning=FALSE}
+test_list <- list()
+test_list[["rare"]] <- list()
+test_list[["nonrare"]] <- list()
+
+test_list[["rare"]][["dataset1"]] <- matrix(0:1, nrow=10,ncol=10)
+test_list[["nonrare"]][["dataset1"]] <- matrix(1, nrow=10, ncol=10)
+
+test_list[["rare"]][["dataset2"]] <- matrix(c(1,1000), nrow=10, ncol=10)
+test_list[["nonrare"]][["dataset2"]] <- matrix(c(0,1,500,1000), nrow=10, ncol=10)
+
+test_list[["rare"]][["dataset3"]] <- matrix(1, nrow=50, ncol=10)
+test_list[["nonrare"]][["dataset3"]] <- matrix(1, nrow=100, ncol=10)
+
+
+test_results <- Calc_Other_community_metrics(test_list)
+test_results
+
+
+test_list_filt <- test_list
+
+test_percent <- Calc_percent_in_unfilt_only(test_list, test_list_filt)
+test_percent
+
+## good returns as expected.
+
+test_list_filt[["nonrare"]][["dataset3"]] <- matrix(1, nrow=50, ncol=10)
+
+test_percent2 <- Calc_percent_in_unfilt_only(test_list_filt, test_list)
+test_percent2
+## returns 50 list rows in dataset3 as expected!
+```
+
+#### Dataset Metrics Calculation and Scaling
+
+In this section, we compute the community metrics for the filtered and unfiltered ASV tables, generating numerical summaries and scaled data representations for downstream analysis. The metrics include sparsity, number of features, median depth, richness, and other descriptive statistics for both rarefied and non-rarefied datasets.
+
+Using the previously defined functions, we calculate the dataset characteristics for both filtered and unfiltered data. Additionally, we compute the percentage of ASVs filtered out during preprocessing to understand the impact of filtering.
+
+```{r cal_dataset_char1, message=FALSE, warning=FALSE}
+#calculating metrics
+print("Filtered:")
+filt_community_metrics <- Calc_Other_community_metrics(filt_study_tab)
+print("Unfiltered:")
+unfilt_community_metrics <- Calc_Other_community_metrics(unfilt_study_tab)
+
+unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab, unfilt_tab = unfilt_study_tab)
+```
+
+The calculated metrics are converted into structured tables for easier manipulation and visualization. We process both rarefied and non-rarefied datasets into numeric matrices.
+
+```{r cal_dataset_char2, message=FALSE, warning=FALSE}
+#generating summary tables
+filt_rare_metrics_df <- do.call(rbind, filt_community_metrics[[1]])
+filt_rare_metrics_df <- matrix(as.numeric(filt_rare_metrics_df), 
+                               nrow = nrow(filt_rare_metrics_df), 
+                               ncol = ncol(filt_rare_metrics_df), 
+                               dimnames = dimnames(filt_rare_metrics_df))
+filt_nonrare_metrics_df <- do.call(rbind, filt_community_metrics[[2]])
+filt_nonrare_metrics_df <- matrix(as.numeric(filt_nonrare_metrics_df), 
+                               nrow = nrow(filt_nonrare_metrics_df), 
+                               ncol = ncol(filt_nonrare_metrics_df), 
+                               dimnames = dimnames(filt_nonrare_metrics_df))
+
+unfilt_rare_metrics_df <- do.call(rbind, unfilt_community_metrics[[1]])
+unfilt_rare_metrics_df <- matrix(as.numeric(unfilt_rare_metrics_df), 
+                               nrow = nrow(unfilt_rare_metrics_df), 
+                               ncol = ncol(unfilt_rare_metrics_df), 
+                               dimnames = dimnames(unfilt_rare_metrics_df))
+unfilt_nonrare_metrics_df <- do.call(rbind, unfilt_community_metrics[[2]])
+unfilt_nonrare_metrics_df <- matrix(as.numeric(unfilt_nonrare_metrics_df), 
+                               nrow = nrow(unfilt_nonrare_metrics_df), 
+                               ncol = ncol(unfilt_nonrare_metrics_df), 
+                               dimnames = dimnames(unfilt_nonrare_metrics_df))
+```
+
+To prepare the metrics for visualization or further analysis, we scale the data. Scaling standardizes the values, making them comparable across datasets and metrics. By scaling the data, we ensure that differences in value ranges between metrics do not bias subsequent analyses.
+
+```{r cal_dataset_char3, message=FALSE, warning=FALSE}
+#scaling the metrics
+scale_filt_rare_metrics_df <- scale(filt_rare_metrics_df)
+scale_filt_nonrare_metrics_df <- scale(filt_nonrare_metrics_df)
+scale_unfilt_rare_metrics_df <- scale(unfilt_rare_metrics_df)
+scale_unfilt_nonrare_metrics_df <- scale(unfilt_nonrare_metrics_df)
+```
+
+#### How similar are the datasets?
+
+```{r similarities, message=FALSE, warning=FALSE}
+# correlations
+cor_datasets <- cor(t(scale_unfilt_nonrare_metrics_df), )
+corrplot(cor_datasets)
+
+# distances
+dist_datasets <- dist(scale_unfilt_nonrare_metrics_df)
+pheatmap(dist_datasets, labels_row = Data_set_names)
+```
+
+Although not included in the original study by Nearing et al. @nearing2022microbiome, we created a correlation plot and a heatmap of community measures to explore the similarity in dataset compositions. This shows only the unfiltered non-rarefied data.
+
+# Results
+
+## High Variability in the Number of Significant ASVs (Figure 1)
+
+In order to investigate whether the readouts of different DA tools vary, we compare the results of 7 DA tools on 14 microbiome datasets. This corresponds to Figure 1 from the original paper.
+
+In the first figure we see the pearson correlation between the different datasets.The color gradient represents the correlation coefficient. It is noticeable that there are quite a few datasets with very strong correlation values (close to ±1). For the second it is most notably that most of them cluster with fairly close relations. Only Soil - Fires and Human - CC as well as Soil - Arctic and Human OB are kind of distinct. It is hard to see any biological patterns behind these hierarchical clustering and further investigations might be necessary.
+
+### Number of Significant ASVs
+
+In this section, we calculate the number and percentage of statistically significant ASVs identified in both filtered and unfiltered datasets. This analysis helps us understand how preprocessing steps affect the detection of significant ASVs across different tools.
+
+We initialize empty data frames to store the counts and percentages of significant ASVs for each dataset and analysis tool. Separate tables are maintained for filtered and unfiltered datasets.
+
+```{r num_sig_ASV1, message=FALSE, warning=FALSE}
+#generating summary tables for significant ASVs
+sig_counts <- data.frame(matrix(NA,
+                                nrow=length(names(filt_results)),
+                                ncol=ncol(filt_results[[1]]$adjP_table) + 1))
+rownames(sig_counts) <- names(filt_results) #set rownames to datasets
+colnames(sig_counts) <- c("dataset", colnames(filt_results[[1]]$adjP_table)) #set colnames to tool names
+sig_counts$dataset <- rownames(sig_counts) #set dataset name
+
+#set up dataframes to hold sig counts for filt and unfilt
+filt_sig_counts <- sig_counts
+filt_sig_percent <- sig_counts
+
+unfilt_sig_counts <- sig_counts
+unfilt_sig_percent <- sig_counts
+```
+
+Using adjusted p-values (`adjP_table`) from the filtered datasets, we compute the number of significant ASVs for each tool. We also calculate the percentage of significant ASVs relative to the total number of ASVs in rarefied and non-rarefied tables.
+
+```{r num_sig_ASV2, message=FALSE, warning=FALSE}
+#calculating significant ASVs for filtered datasets
+for(study in rownames(filt_sig_counts)) {
+  for(tool_name in colnames(filt_sig_counts)) {
+    
+    #skip over dataset column
+    if(tool_name == "dataset") { next }
+
+    if(! tool_name %in% colnames(filt_results[[study]]$adjP_table)) {
+      filt_sig_counts[study, tool_name] <- NA
+      filt_sig_percent[study, tool_name] <- NA
+      stop("Error tool name was not found in the result lookup table!!!!")
+      next
+    }
+    
+    #get number of significant features
+    #note that we loaded in ANCOM so that sig results were coded as 0 and non-sig was 1
+    filt_sig_counts[study, tool_name] <- length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05))
+    
+    # For rarified pipelines get total # ASVs from wilcoxonrare and for non-rarified get it from wilcoxonclr table.
+    if(tool_name %in% c("ttestrare", "wilcoxonrare")) {
+      filt_sig_percent[study, tool_name] <- (length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(filt_study_tab[["rare"]][[study]])[1]) * 100
+    } else {
+      filt_sig_percent[study, tool_name] <- (length(which(filt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(filt_study_tab[["nonrare"]][[study]])[1]) * 100
+    }
+  }
+}
+```
+
+The same process is repeated for unfiltered datasets, ensuring consistency in the calculation of significant ASV counts and percentages.
+
+```{r num_sig_ASV3, message=FALSE, warning=FALSE}
+#calculating significant ASVs for unfiltered datasets
+for(study in rownames(unfilt_sig_counts)) {
+  for(tool_name in colnames(unfilt_sig_counts)) {
+    
+    if(tool_name == "dataset") { next }
+
+    if(! tool_name %in% colnames(unfilt_results[[study]]$adjP_table)) {
+      unfilt_sig_counts[study, tool_name] <- NA
+      unfilt_sig_percent[study, tool_name] <- NA
+      stop("Error tool name was not found in the result lookup table!!!!")
+      next
+    }
+    
+    unfilt_sig_counts[study, tool_name] <- length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05))
+    
+    # For rarified pipelines get total # ASVs from wilcoxonrare and for non-rarified get it from wilcoxonclr table.
+    if(tool_name %in% c("ttestrare", "wilcoxonrare")) {
+      unfilt_sig_percent[study, tool_name] <- (length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(unfilt_study_tab[["rare"]][[study]])[1]) * 100
+    } else {
+      unfilt_sig_percent[study, tool_name] <- (length(which(unfilt_results[[study]]$adjP_table[, tool_name] < 0.05)) / dim(unfilt_study_tab[["nonrare"]][[study]])[1]) * 100
+    }
+  }
+}
+
+```
+
+### Mean Percent of Significant ASVs Across All Datasets
+
+This section summarizes the average percentage of significant ASVs identified by each tool across all datasets. By calculating the mean percentages for both filtered and unfiltered datasets, we gain insights into the overall performance and sensitivity of the analysis tools.
+
+For the filtered datasets, the mean percentage of significant ASVs is calculated for each tool. The percentages are sorted to rank the tools by their average performance.
+
+```{r print_mean_per_filt, message=FALSE, warning=FALSE}
+#calculating mean percentages for filtered datasets
+filt_mean_percent <- print(sort(colSums(filt_sig_percent[, -1], na.rm = TRUE) / (colSums(! is.na(filt_sig_percent[, -1])))))
+```
+
+Similarly, the mean percentage of significant ASVs is computed for the unfiltered datasets, allowing us to compare the tools' performance across preprocessing conditions.
+
+```{r print_mean_per_unfilt, message=FALSE, warning=FALSE}
+#calculating mean percentages for unfiltered datasets
+unfilt_mean_percent <- print(sort(colSums(unfilt_sig_percent[, -1], na.rm = TRUE) / (colSums(! is.na(unfilt_sig_percent[, -1])))))
+```
+
+### Heatmaps for Significant ASVs
+
+This section describes the generation of heatmaps representing the percentage of significant ASVs detected by various tools across datasets, for both filtered and unfiltered data. These heatmaps are central to Figure 1 in the manuscript, providing a visual summary of the tool performance and dataset characteristics.
+
+#### Heatmap for Filtered Data
+
+```{r heatmap, message=FALSE, warning=FALSE}
+#DATA PREPARATION
+#scaling significant percentages
+filt_sig_percent_scaled <- data.frame(scale(t(filt_sig_percent[, -1]), center = TRUE, scale = TRUE))
+
+#metadata augmentation
+hackathon_metadata_filt <- read.table("data/metadata.txt",
+                                      header = TRUE, 
+                                      sep = "\t", 
+                                      stringsAsFactors = FALSE, 
+                                      quote = "")
+rownames(hackathon_metadata_filt) <- hackathon_metadata_filt$Dataset
+
+  #remove ob_zupanic
+  ## dataset removed due to filtering removing all features
+  ## fixed prefix refers to the removal of this dataset
+  #hackathon_metadata_filt <- hackathon_metadata_filt[-which(rownames(hackathon_metadata_filt) == "ob_zupancic"), ]
+
+## Get sample sizes based on number of columns per dataset
+dataset_sample_sizes <- sapply(filt_study_tab$nonrare, ncol)
+hackathon_metadata_filt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_filt)])
+
+#load in permanova results from aitchisons distance with a 1 pseudocount
+aitchison_permanova <- read.table("data/aitchison_permanova_results.tsv",
+                                  header = TRUE, 
+                                  sep = "\t", 
+                                  row.names = 1)
+
+# attach r2 value for the filt-nonrare datasets
+hackathon_metadata_filt$R.squared <- aitchison_permanova[rownames(hackathon_metadata_filt), "filt_nonrare_R2"]
+
+# log r2 values for visualization purposes
+hackathon_metadata_filt$log_R.squared <- log(hackathon_metadata_filt$R.squared)
+
+## attach other data set statistics that we calculated above
+sort_filt_nonrare_metrics_df <- filt_nonrare_metrics_df[rownames(hackathon_metadata_filt),,drop=F]
+hackathon_metadata_filt$Sparsity <- sort_filt_nonrare_metrics_df[,"Sparsity"]
+hackathon_metadata_filt$Richness <- sort_filt_nonrare_metrics_df[,"Median Richness"]
+hackathon_metadata_filt$log_Depth <- log(sort_filt_nonrare_metrics_df[,"Median Depth"])
+hackathon_metadata_filt$log_Depth_range <- log(sort_filt_nonrare_metrics_df[,"Depth Range"])
+hackathon_metadata_filt$CoV_Depth <- sort_filt_nonrare_metrics_df[,"Depth CoV"]
+
+#fix dataset names
+colnames(filt_sig_percent_scaled)
+fixed_ds_names <- Data_set_names[colnames(filt_sig_percent_scaled)]
+colnames(filt_sig_percent_scaled) <- fixed_ds_names
+
+colnames(filt_sig_percent_scaled)
+rownames(filt_sig_percent_scaled)
+
+
+## fix tool names now...
+tool_rename <- tool_names[rownames(filt_sig_percent_scaled)]
+rownames(filt_sig_percent_scaled) <- tool_rename
+
+### now fix dataset names for metadata
+rownames(hackathon_metadata_filt) <- Data_set_names[rownames(hackathon_metadata_filt)]
+
+# order them by dataset names so that they are sorted by environment
+Alpha_order_filt <- filt_sig_percent_scaled[,order(colnames(filt_sig_percent_scaled))]
+
+### now fix raw count dataframe
+## set tool names to proper presentation names
+raw_count_df <- t(filt_sig_counts[,-1])
+rownames(raw_count_df) <- tool_names[rownames(raw_count_df)]
+colnames(raw_count_df) <- Data_set_names[colnames(raw_count_df)]
+
+## order them the same way as the sig_percent table
+order_raw_count_df <- raw_count_df[,colnames(Alpha_order_filt)]
+
+#make sure that they match up.
+identical(colnames(order_raw_count_df), colnames(Alpha_order_filt))
+
+#rename the metadata for plotting
+filt_metadata_col_to_rename <- which(colnames(hackathon_metadata_filt) %in% names(Metadata_renames))
+colnames(hackathon_metadata_filt)[filt_metadata_col_to_rename] <- Metadata_renames[colnames(hackathon_metadata_filt[filt_metadata_col_to_rename])]
+
+#sort rows by tool name
+Alpha_order_filt <- Alpha_order_filt[sort(rownames(Alpha_order_filt)), ]
+
+#sort rows by tool name
+order_raw_count_df <- order_raw_count_df[sort(rownames(order_raw_count_df)), ]
+```
+
+The heatmap is generated using `pheatmap`, with annotations for metadata such as sample size, sparsity, richness, and depth variation.
+
+```{r heatmap2, message=FALSE, warning=FALSE}
+#HEATMAP CREATION
+filt_ASV_nums <- pheatmap(t(Alpha_order_filt),
+                         clustering_method = "complete",
+                         legend=TRUE,
+                         display_numbers=t(order_raw_count_df),
+                         annotation_row=hackathon_metadata_filt[, c("log(Sample Size)", 
+                                                                    "log(Aitch. Dist. Effect Size)",
+                                                                    "Sparsity", 
+                                                                    "Richness", 
+                                                                    "Read Depth Variation",
+                                                                    "log(Read Depth Range)"), 
+                                                                drop=FALSE],
+                         annotation_legend=FALSE,
+                         legend_labels = "% sig. features",
+                         treeheight_col = 0,
+                         cluster_cols = FALSE,
+                         cluster_rows = TRUE,
+                         main="Filtered",
+                         angle_col=315)
+
+#write.table(x=order_raw_count_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1B_feat_count.csv", col.names = NA,
+          #  row.names = T, quote=F, sep=",")
+
+#write.table(x=hackathon_metadata_filt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1B_dataset_characteristics.csv", col.names = NA,
+           # row.names=T, quote=F, sep=",")
+```
+
+#### Heatmap for Unfiltered Data
+
+```{r heatmap3, message=FALSE, warning=FALSE}
+#DATA PREPARATION
+unfilt_sig_percent_scaled <- data.frame(scale(t(unfilt_sig_percent[, -1]), center = TRUE, scale = TRUE))
+
+hackathon_metadata_unfilt <- read.table("data/metadata.txt",
+                                 header = TRUE, sep = "\t", stringsAsFactors = FALSE, quote = "")
+rownames(hackathon_metadata_unfilt) <- hackathon_metadata_unfilt$Dataset
+
+  #remove ob_zupanic
+  #hackathon_metadata_unfilt <- hackathon_metadata_unfilt[-which(rownames(hackathon_metadata_unfilt) == "ob_zupancic"), ]
+
+## Get sample sizes based on number of columns per dataset.
+dataset_sample_sizes <- sapply(unfilt_study_tab$nonrare, ncol)
+hackathon_metadata_unfilt$log_N <- log(dataset_sample_sizes[rownames(hackathon_metadata_unfilt)])
+
+## Get r2 values
+aitchison_permanova <- read.table("data/aitchison_permanova_results.tsv", header = TRUE, sep = "\t", row.names = 1)
+
+#set R2 values into metadata sheet
+hackathon_metadata_unfilt$R.squared <- aitchison_permanova[rownames(hackathon_metadata_unfilt), "unfilt_nonrare_R2"]
+
+#set log R2 values into metadata sheet
+hackathon_metadata_unfilt$log_R.squared <- log(hackathon_metadata_unfilt$R.squared)
+
+## attach other dataset statistics
+
+sort_unfilt_nonrare_metrics_df <- unfilt_nonrare_metrics_df[rownames(hackathon_metadata_unfilt),,drop=F]
+hackathon_metadata_unfilt$Sparsity <- sort_unfilt_nonrare_metrics_df[,"Sparsity"]
+hackathon_metadata_unfilt$Richness <- sort_unfilt_nonrare_metrics_df[,"Median Richness"]
+hackathon_metadata_unfilt$log_Depth <- log(sort_unfilt_nonrare_metrics_df[,"Median Depth"])
+hackathon_metadata_unfilt$log_Depth_range <- log(sort_unfilt_nonrare_metrics_df[,"Depth Range"])
+hackathon_metadata_unfilt$CoV_Depth <- sort_unfilt_nonrare_metrics_df[,"Depth CoV"]
+
+hackathon_metadata_unfilt$filtered_out_percent <- unfilt_percent_under_10percent.prevalence[rownames(hackathon_metadata_unfilt)]
+
+#fix dataset names
+colnames(unfilt_sig_percent_scaled) <- Data_set_names[colnames(unfilt_sig_percent_scaled)]
+
+#fix tool names
+rownames(unfilt_sig_percent_scaled) <- tool_names[rownames(unfilt_sig_percent_scaled)]
+
+#order by dataset
+Alpha_order_unfilt <- unfilt_sig_percent_scaled[, order(colnames(unfilt_sig_percent_scaled))]
+
+#set raw counts tool names
+raw_counts_unfilt <- t(unfilt_sig_counts[, -which(colnames(unfilt_sig_counts) == "dataset")])
+rownames(raw_counts_unfilt) <- tool_names[rownames(raw_counts_unfilt)]
+
+#set dataset names
+colnames(raw_counts_unfilt) <- Data_set_names[colnames(raw_counts_unfilt)]
+fix_raw_counts_unfilt <- raw_counts_unfilt[, colnames(Alpha_order_unfilt)]
+
+
+identical(rownames(fix_raw_counts_unfilt), rownames(Alpha_order_unfilt))
+# fix metadata
+
+rownames(hackathon_metadata_unfilt) <- Data_set_names[rownames(hackathon_metadata_unfilt)]
+
+unfilt_metadata_col_to_rename <- which(colnames(hackathon_metadata_unfilt) %in% names(Metadata_renames))
+colnames(hackathon_metadata_unfilt)[unfilt_metadata_col_to_rename] <- Metadata_renames[colnames(hackathon_metadata_unfilt[unfilt_metadata_col_to_rename])]
+
+Alpha_order_unfilt <- Alpha_order_unfilt[sort(rownames(Alpha_order_unfilt)), ]
+fix_raw_counts_unfilt <- fix_raw_counts_unfilt[sort(rownames(fix_raw_counts_unfilt)), ]
+```
+
+The unfiltered heatmap is generated with similar settings as the filtered one, including metadata annotations.
+
+```{r heatmap4, message=FALSE, warning=FALSE}
+# HEATMAP CREATION
+unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
+                           clustering_method = "complete",
+                           legend=TRUE,
+                           display_numbers=t(fix_raw_counts_unfilt),
+                           annotation_row=hackathon_metadata_unfilt[, c("log(Sample Size)", 
+                                                                        "log(Aitch. Dist. Effect Size)",
+                                                                        "Sparsity", 
+                                                                        "Richness", 
+                                                                        "Read Depth Variation",
+                                                                        "log(Read Depth Range)"), 
+                                                                    drop=FALSE],
+                           annotation_legend=FALSE,
+                           treeheight_col = 0,
+                           cluster_cols = FALSE,
+                           cluster_rows = TRUE,
+                           main="Unfiltered",
+                           angle_col=315)
+
+#write.table(x=fix_raw_counts_unfilt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1A_feat_count.csv", col.names = NA, 
+           # row.names = T, quote=F, sep=",")
+#write.table(x=hackathon_metadata_unfilt, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure1A_dataset_characteristics.csv", col.names=NA,
+            #row.names=T, quote=F, sep=",")
+
+```
+
+Like in the original study the one heatmap used no prevalence filtering and in the other a 10% prevalence filtering. We can see that both show big differences across all data sets. From all the tools edgeR and limma stands out in particular and tend to find the largest number of significant ASVs.
+
+#### Final Plot Assembly
+
+The filtered and unfiltered heatmaps are combined into a single figure for the manuscript using `cowplot`. The final figure is saved in both PDF and PNG formats.
+
+```{r final_plot, message=FALSE, warning=FALSE}
+figure1_plot <- cowplot::plot_grid(unfilt_ASV_nums[[4]], filt_ASV_nums[[4]], nrow=2, labels=c('A', 'B'))
+
+ggsave(filename=paste("figures", "Figure1.pdf", sep="/"),
+       plot = figure1_plot, width = 9, height=13, units="in", dpi=600)
+
+ggsave(filename=paste("figures", "Figure1.png", sep="/"),
+       plot = figure1_plot, width = 9, height=13, units="in", dpi=150)
+```
+
+## Dataset Characteristics Associated with Percentage of Significant ASVs
+
+To explore possible factors that could influence the variation in the number of significant ASVs identified by each tool, the latter was correlated with community statistics. These community statistics were calculated in the Methods section and include dataset richness, sequencing depth, sparsity, and Aitchison's distance effect size. This corresponds to Figure 2 of the original study.
+
+```{r corr_figure, message=FALSE, warning=FALSE}
+# Filter
+filt_sig_percent_fix <- filt_sig_percent[,-1]
+
+#fix dataset names
+rownames(filt_sig_percent_fix) <- Data_set_names[rownames(filt_sig_percent_fix)]
+
+#re order to make sure the datasets match up in order
+hackathon_metadata_filt <- hackathon_metadata_filt[rownames(filt_sig_percent_fix),]
+
+#create list to hold the spearman rho values for each correlation and the p-values
+filt_rhos <- list()
+filt_ps <- list()
+
+filt_dataset_characteristics <- c("log(Sample Size)", "Aitchson's Dist. Effect Size", "log(Aitch. Dist. Effect Size)",
+                                  "Sparsity", "Richness", "log(Max Read Depth)", "log(Read Depth Range)", "Read Depth Variation")
+
+#loop through each tool
+for(i in 1:length(colnames(filt_sig_percent_fix))){
+  ## set vectors that contain the pvals and rho values between that tools results and the metadata character.
+  temp_pvals <- vector()
+  temp_rhos <- vector()
+  
+  #go through all different dataset characteristics
+  for(filt_characteristic_i in 1:length(filt_dataset_characteristics)) {
+    # run correlation on each column of metadata and each tool
+
+    temp_pvals[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]],
+                                                    method="spearman", exact=F)$p.value
+    temp_rhos[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]],
+                                                   method="spearman", exact=F)$estimate
+  }
+  ## add the results to the final table list
+  filt_rhos[[i]] <- temp_rhos
+  filt_ps[[i]] <- temp_pvals
+}
+
+#bind them into data frames
+filt_rhos_df <- do.call(rbind, filt_rhos)
+filt_pvals_df <- do.call(rbind, filt_ps)
+
+#add rownames 
+rownames(filt_rhos_df) <- colnames(filt_sig_percent_fix)
+#fix rownames to match the published tool names
+rownames(filt_rhos_df) <- tool_rename[rownames(filt_rhos_df)]
+
+#same as above
+rownames(filt_pvals_df) <- colnames(filt_sig_percent_fix)
+rownames(filt_pvals_df) <- tool_rename[rownames(filt_pvals_df)]
+
+#sort by 
+filt_rhos_df <- filt_rhos_df[sort(rownames(filt_rhos_df)), ]
+filt_pvals_df <- filt_pvals_df[sort(rownames(filt_pvals_df)), ]
+
+#set column names to the correct metadata names
+colnames(filt_rhos_df) <- filt_dataset_characteristics
+colnames(filt_pvals_df) <- filt_dataset_characteristics
+
+#generate corrplot of the results using df that has rho values and then filter by df with pvals
+identical(rownames(filt_rhos_df), rownames(filt_pvals_df))
+identical(colnames(filt_rhos_df), colnames(filt_pvals_df))
+
+corrplot(filt_rhos_df[,-3],
+         p.mat = filt_pvals_df[,-3],
+         sig.level = 0.05,
+         insig = "blank",
+         full_col = FALSE,
+         tl.col = "black",
+         col = colorRampPalette(c("blue","white","red"))(200))
+```
+
+Here we look at the percentage of significant amplicon sequence variants. Spearman's rho was used for the correlation coefficient and are shown by size and color gradient. Above we have the filtered data and below the unfiltered. As in the original, only significant correlations before multiple comparison correction (p \< 0.05) are displayed.
+
+```{r corr_figure2, message=FALSE, warning=FALSE}
+
+# Saved manually as 8.5x11 inches as Misc_figures/Figure2B_Corrplot_Filt_raw.pdf
+#write.table(x=filt_rhos_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2B_rho.csv", col.names = NA,
+           # row.names = T, quote=F, sep=",")
+
+#write.table(x=filt_pvals_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2B_pval.csv", col.names=NA, row.names = T, quote=F, sep=",")
+
+### unfilt
+unfilt_dataset_characteristics <- c("log(Sample Size)", "Aitchson's Dist. Effect Size", "log(Aitch. Dist. Effect Size)",
+                                  "Sparsity", "Richness", "log(Max Read Depth)", "log(Read Depth Range)",
+                                  "Read Depth Variation", "% below prev. cut-off")
+
+unfilt_sig_percent_fix <- unfilt_sig_percent[,-1]
+
+#fix dataset names
+rownames(unfilt_sig_percent_fix) <- Data_set_names[rownames(unfilt_sig_percent_fix)]
+
+hackathon_metadata_unfilt <- hackathon_metadata_unfilt[rownames(unfilt_sig_percent_fix),]
+
+#list to have the rho values and pvals
+unfilt_rhos <- list()
+unfilt_ps <- list()
+
+for(i in 1:length(colnames(unfilt_sig_percent_fix))){
+  ##go through each Tool
+  temp_pvals_unfilt <- vector()
+  temp_rhos_unfilt <- vector()
+  
+  #go through all different dataset characteristics
+  for(unfilt_characteristic_i in 1:length(unfilt_dataset_characteristics)) {
+    temp_pvals_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
+                                                             method="spearman", exact=F)$p.value
+    temp_rhos_unfilt[[unfilt_characteristic_i]] <- cor.test(unfilt_sig_percent_fix[,i], hackathon_metadata_unfilt[, unfilt_dataset_characteristics[unfilt_characteristic_i]],
+                                                            method="spearman", exact=F)$estimate
+  }
+  
+  unfilt_rhos[[i]] <- temp_rhos_unfilt
+  unfilt_ps[[i]] <- temp_pvals_unfilt
+}
+
+unfilt_rhos_df <- do.call(rbind, unfilt_rhos)
+unfilt_pvals_df <- do.call(rbind, unfilt_ps)
+
+rownames(unfilt_rhos_df) <- colnames(unfilt_sig_percent_fix)
+
+rownames(unfilt_rhos_df) <- tool_rename[rownames(unfilt_rhos_df)]
+
+rownames(unfilt_pvals_df) <- colnames(unfilt_sig_percent_fix)
+rownames(unfilt_pvals_df) <- tool_rename[rownames(unfilt_pvals_df)]
+
+unfilt_rhos_df <- unfilt_rhos_df[sort(rownames(unfilt_rhos_df)), ]
+unfilt_pvals_df <- unfilt_pvals_df[sort(rownames(unfilt_pvals_df)), ]
+
+colnames(unfilt_rhos_df) <- unfilt_dataset_characteristics
+colnames(unfilt_pvals_df) <- unfilt_dataset_characteristics
+
+corrplot(as.matrix(unfilt_rhos_df[,-3]),
+         p.mat = unfilt_pvals_df[,-3],
+         sig.level = 0.05,
+         insig = "blank",
+         full_col = FALSE,
+         tl.col = "black",
+         col = colorRampPalette(c("blue","white","red"))(200))
+
+# Saved manually as 8.5x11 inches as Misc_figures/Figure2A_Corrplot_Unfilt_raw.pdf
+#write.table(x=unfilt_rhos_df, file = "~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2A_rho.csv", col.names =NA,
+ #           row.names = T, quote=F, sep=",")
+
+#write.table(x=unfilt_pvals_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2A_pval.csv", col.names = NA, row.names = T, quote=F, sep=",")
+```
+
+### Rho values
+
+```{r rho_val, message=FALSE, warning=FALSE}
+print("Filtered")
+sort(filt_rhos_df[, "Aitchson's Dist. Effect Size"])
+
+print("========================")
+
+print("Unfiltered")
+sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
+
+```
+
+Like in figure 2 of the original study, we investigate possible factors that might explain the variations we examined in the plots above. These factors included dataset richness, variation in sequencing depth between samples, dataset sparsity, and Aitchison’s distance effect size (based on PERMANOVA tests). We found again that the he number of ASVs identified by all tools positively correlated with the effect size between test groups and that that in the filtered data sets the it also correlated with the median read depth, range of read depth and sample size. In the unfiltered data this was much less consistent.
+
+Overall, the results are similar to those found in the original paper, as was expected.
+
+## Time Analysis
+
+A function reads in the number of seconds it took for the different DA tools to process the filtered and non-filtered results. The times are then normalized by the size of the dataset and visualized in bar plots. We excluded ANCOM-II because it took roughly a day to process all datasets.
+
+```{r, message=FALSE, warning=FALSE}
+read_times <- function(results_type, hackathon_study_ids) {
+  time_df <- list()
+  for (study in hackathon_study_ids) {
+    path <- file.path("Studies_wo_ANCOM/", study, results_type, "time_file.txt" ) 
+    if (!file.exists(path)) {
+      warning(paste("File not found for study:", study))
+      next
+    }
+    
+    lines <- readLines(path)
+    tools <- c()
+    times <- c()
+    
+    # determine dataset size using the first tool
+    first_tool <- "Deseq2"
+    first_tool_path <- file.path("Studies_wo_ANCOM", study, results_type, paste0(first_tool, "_out"), paste0(first_tool, "_results.tsv"))
+    data <- read.delim(first_tool_path, header = TRUE)
+    dataset_size <- nrow(data)
+
+    for (line in lines) {
+      match <- regexec("^(.*?) took\\s+(\\d+(\\.\\d+)?)\\s+seconds", line)
+      extracted <- regmatches(line, match)
+      
+      if (length(extracted[[1]]) > 0) {
+        tool_name <- extracted[[1]][2] # Add tool name
+        
+        if (tool_name == "Filtering") {
+          next
+        }
+        
+        tool_time <- as.numeric(extracted[[1]][3])
+        results_path <- file.path("Studies_wo_ANCOM", study, results_type, tool_name, paste0(tool_name, "_results.tsv"))
+        normalized_time <- tool_time / dataset_size # normalize time by dataset size
+        tools <- c(tools, tool_name)  
+        times <- c(times, normalized_time)
+      }
+    }
+    time_df[[study]] <- data.frame(Tool = tools, TimeInSeconds = times, stringsAsFactors = FALSE)
+  }
+ 
+  return(time_df)
+}
+
+times_No_filt <- read_times("No_filt_Results", hackathon_study_ids)
+times_Filt <- read_times("Filt_Results", hackathon_study_ids)
+
+# visualize as bar plots
+# Non-filtered
+combined_times_No_filt <- do.call(rbind, lapply(names(times_No_filt), function(study) { cbind(Study = study, times_No_filt[[study]])
+}))
+
+ggplot(combined_times_No_filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Unfiltered)", x = "Tool", y = "Time normalized by dataset size") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+# Filtered
+combined_times_Filt <- do.call(rbind, lapply(names(times_Filt), function(study) {
+  cbind(Study = study, times_Filt[[study]])
+}))
+
+ggplot(combined_times_Filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
+  geom_bar(stat = "identity", position = "dodge") +
+  labs(title = "Tool Processing Times by Study (Filtered)", x = "Tool", y = "Time, normalized by dataset size") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) 
+```
+
+# Discussion
+
+As in the original study by Nearing et al. @nearing2022microbiome, we too were able to demonstrate that varying results of different tools outputs. This illustrates that biological interpretations based on these DA tools may not be robust although they are often used interchangeably.
+
+We agree with the authors that researchers must accurately report their results in a "representative set of different analysis options to ensure robust results". Furthermore, we would like to reiterate the point stressed by the authors that these results do not suggest that 16s rRNA gene data is less reliable than other data types. Despite the variations observed several consistent patterns could be characterized. Most notably, and as a novel contribution to our project, the simulation agrees with these findings of the previous work. This is not only interesting with respect to the patterns in differences between the tools, but also in terms of the reliability of the simulations. This observation serves to reinforce the hypothesis that, despite the observed variations, the patterns remain consistent. Unfortunately, we were unable to identify a clear characteristic to determine the most suitable tool for a certain type of study. However, as this was not the objective of the original study nor within the scope of a project of this magnitude, we are satisfied that we were able to support the original work and highlight the necessity to compare different tools when working with microbiome DA tool until a larger consensus on workflow has been reached.
