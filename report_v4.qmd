@@ -15,134 +15,292 @@ format:
   html:
     code-fold: true
 abstract: "In this report, we analyze how the proportion of significant features differ across 14 datasets using 8 widely used DA tools, including ANCOM, DESeq2, edgeR, limma, and the Wilcoxon test. 13 datasets are based on the article *Microbiome differential abundance methods produce different results across 38 datasets* by Nearing et al. @nearing2022microbiome, and one is a simulated dataset. The results are summarized in a heatmap to visually compare the performance of these methods and highlight key patterns in their outcomes."
+editor: 
+  markdown: 
+    wrap: 72
 ---
 
 # Introduction
 
-Studying microbial communities using 16S rRNA gene sequencing is central to microbiome research. This method enables researchers to examine the diversity and abundance of microorganisms across environments, providing critical insights into how these communities function and interact. However, interpreting these results is challenging, particularly when selecting appropriate differential abundance (DA) methods. Different DA methods can yield inconsistent results depending on the dataset and analysis approach, making it difficult to identify which microbes are more or less abundant under specific conditions. This challenge is especially pronounced in comparative studies involving multiple datasets. For example, Nearing et al. @nearing2022microbiome systematically evaluated DA methods across 38 datasets, revealing significant performance differences. Their findings underscore the importance of thoroughly testing these methods to ensure reliable and reproducible results.
+Studying microbial communities using 16S rRNA gene sequencing is central
+to microbiome research. This method enables researchers to examine the
+diversity and abundance of microorganisms across environments, providing
+critical insights into how these communities function and interact.
+However, interpreting these results is challenging, particularly when
+selecting appropriate differential abundance (DA) methods. Different DA
+methods can yield inconsistent results depending on the dataset and
+analysis approach, making it difficult to identify which microbes are
+more or less abundant under specific conditions. This challenge is
+especially pronounced in comparative studies involving multiple
+datasets. For example, Nearing et al. @nearing2022microbiome
+systematically evaluated DA methods across 38 datasets, revealing
+significant performance differences. Their findings underscore the
+importance of thoroughly testing these methods to ensure reliable and
+reproducible results.
 
-Analyzing 16S rRNA data requires careful consideration of technical and analytical factors. Sequencing methods, including the technology and targeted 16S rRNA regions, strongly influence taxonomic accuracy. Full-length sequencing provides better resolution than short-read methods, while variability in hypervariable regions can impact interpretations @matsuo2021resultinfluence @singer2016resultinfluence @shah2010complexdatasets. These factors highlight the importance of selecting appropriate techniques to reduce biases and ensure reliable results @teng2018complexdatasets @matchado2023carefulchoices.
+Analyzing 16S rRNA data requires careful consideration of technical and
+analytical factors. Sequencing methods, including the technology and
+targeted 16S rRNA regions, strongly influence taxonomic accuracy.
+Full-length sequencing provides better resolution than short-read
+methods, while variability in hypervariable regions can impact
+interpretations @matsuo2021resultinfluence @singer2016resultinfluence
+@shah2010complexdatasets. These factors highlight the importance of
+selecting appropriate techniques to reduce biases and ensure reliable
+results @teng2018complexdatasets @matchado2023carefulchoices.
 
-Normalization is another critical step in DA analyses, adjusting raw sequencing data to address biases like varying sequencing depths. The optimal normalization method depends on the dataset’s specific characteristics @weiss2017 @baruzzo2022. Incorporating phylogenetic information into DA methods further enhances robustness by accounting for evolutionary relationships among microbes. This approach reflects the interconnected nature of microbial communities and provides deeper insights into their dynamics @calgaro2020.
+Normalization is another critical step in DA analyses, adjusting raw
+sequencing data to address biases like varying sequencing depths. The
+optimal normalization method depends on the dataset’s specific
+characteristics @weiss2017 @baruzzo2022. Incorporating phylogenetic
+information into DA methods further enhances robustness by accounting
+for evolutionary relationships among microbes. This approach reflects
+the interconnected nature of microbial communities and provides deeper
+insights into their dynamics @calgaro2020.
 
-The variability in DA method performance across datasets highlights the need for systematic evaluations to determine the most suitable tools for different contexts. Transparency, reproducibility, and sharing of data and methods are crucial for advancing microbiome research and establishing reliable best practices @wallen2021.
+The variability in DA method performance across datasets highlights the
+need for systematic evaluations to determine the most suitable tools for
+different contexts. Transparency, reproducibility, and sharing of data
+and methods are crucial for advancing microbiome research and
+establishing reliable best practices @wallen2021.
 
-In conclusion, analyzing differential abundance in microbiome studies is a complex but rapidly advancing field. Researchers must navigate technical variability, compositional data structures, and statistical limitations. By combining robust DA methods with clear visualizations like heat maps, leveraging multivariate analyses, integrating phylogenetic context, and applying tailored normalization strategies, researchers can achieve more reliable insights into microbial communities and their roles in health, disease, and the environment.
+In conclusion, analyzing differential abundance in microbiome studies is
+a complex but rapidly advancing field. Researchers must navigate
+technical variability, compositional data structures, and statistical
+limitations. By combining robust DA methods with clear visualizations
+like heat maps, leveraging multivariate analyses, integrating
+phylogenetic context, and applying tailored normalization strategies,
+researchers can achieve more reliable insights into microbial
+communities and their roles in health, disease, and the environment.
 
-In this report, we aim to recreate the first two figures from Nearing et al.’s study @nearing2022microbiome. These figures illustrate the variability in results across different DA tools and explore factors contributing to these differences. We selected this paper because it incorporates many methods we encountered during the semester. This report details the subset of DA tools and datasets we used, the process of simulating a synthetic dataset for reference, and the steps we followed to reproduce Figures 1 and 2.
+In this report, we aim to recreate the first two figures from Nearing et
+al.’s study @nearing2022microbiome. These figures illustrate the
+variability in results across different DA tools and explore factors
+contributing to these differences. We selected this paper because it
+incorporates many methods we encountered during the semester. This
+report details the subset of DA tools and datasets we used, the process
+of simulating a synthetic dataset for reference, and the steps we
+followed to reproduce Figures 1 and 2.
 
 # Methods
 
-The main goal of this study was to compare the performance of widely used DA methods across a variety of 16S rRNA gene datasets. Since the "correct" results were unknown, the emphasis was on assessing the consistency and agreement among the different tools.
+The main goal of this study was to compare the performance of widely
+used DA methods across a variety of 16S rRNA gene datasets. Since the
+"correct" results were unknown, the emphasis was on assessing the
+consistency and agreement among the different tools.
 
 This work builds upon the findings from the paper:\
-*“Microbiome differential abundance methods produce different results across 38 datasets.”* [**Nearing et al. Nature Communications.**](https://www.nature.com/articles/s41467-022-28034-z)
+*“Microbiome differential abundance methods produce different results
+across 38 datasets.”* [**Nearing et al. Nature
+Communications.**](https://www.nature.com/articles/s41467-022-28034-z)
 
-The resources (code and data) referenced in the paper are accessible via:
+The resources (code and data) referenced in the paper are accessible
+via:
 
-- **Code Repository**: [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods)
-- **Raw Data (16S rRNA)**: [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
+-   **Code Repository**:
+    [GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods)
+-   **Raw Data (16S rRNA)**:
+    [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
 
 ## Data selection
 
-Thirteen of the datasets we analyzed were preprocessed in the original paper and provided in table format with ASV abundances. Rarefied tables, with rarefaction set at 2,000, were also available. Further details on the rarefaction process are discussed below. [GitHub](https://github.com/sta426hs2024/project-microbiome-da/tree/64cd06ac35b791467076605f8c0c76fd06515280)
+Thirteen of the datasets we analyzed were preprocessed in the original
+paper and provided in table format with ASV abundances. Rarefied tables,
+with rarefaction set at 2,000, were also available. Further details on
+the rarefaction process are discussed below.
+[GitHub](https://github.com/sta426hs2024/project-microbiome-da/tree/64cd06ac35b791467076605f8c0c76fd06515280)
 
-The datasets used in this analysis represent a diverse range of environments and sample types, spanning soil, marine, freshwater, and human-associated microbiomes. The sequencing method used to generate the datasets is primarily Illumina-based, with HiSeq and MiSeq platforms being utilized for 16S rRNA gene sequencing across various environmental and human-associated samples.
+The datasets used in this analysis represent a diverse range of
+environments and sample types, spanning soil, marine, freshwater, and
+human-associated microbiomes. The sequencing method used to generate the
+datasets is primarily Illumina-based, with HiSeq and MiSeq platforms
+being utilized for 16S rRNA gene sequencing across various environmental
+and human-associated samples.
 
 The 13 datasets we selected are listed in the following table:
 
-| Study Name        | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth |
+| Study Name | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth |
 |------------|------------|------------|------------|------------|------------|
-| ArcticFireSoils   | Soil        | Fires           | 1465        | V4         | 6220         |
-| ArcticTransects   | Soil        | Arctic          | 2468        | V4         | 3272         |
-| art_scher         | Human       | RA              | 59          | V4         | 65455        |
-| asd_son           | Human       | ASD             | 102         | V1-V2      | 4781.5       |
-| cdi_schubert      | Human       | C. diff         | 103         | V4         | 6220         |
-| edd_singh         | Human       | Inf             | 46          | V1-V2      | 3272         |
-| hiv_noguerajulian | Human       | HIV             | 102         | V1-V2      | 6220         |
-| ibd_papa          | Human       | IBD             | 136         | V4         | 7171.5       |
-| MALL              | Human       | ALL             | 136         | V4         | 6220         |
-| ob_goodrich       | Human       | OB              | 136         | V4         | 3272         |
-| par_scheperjans   | Human       | Par             | 136         | V4         | 4781.5       |
-| sw_sed_detender   | Marine      | Sediment        | 102         | V4         | 6220         |
-| wood_plastic_kesy | Marine      | Plastic         | 36          | V4-V5      | 4781.5       |
+| ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 |
+| ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 |
+| art_scher | Human | RA | 59 | V4 | 65455 |
+| asd_son | Human | ASD | 102 | V1-V2 | 4781.5 |
+| cdi_schubert | Human | C. diff | 103 | V4 | 6220 |
+| edd_singh | Human | Inf | 46 | V1-V2 | 3272 |
+| hiv_noguerajulian | Human | HIV | 102 | V1-V2 | 6220 |
+| ibd_papa | Human | IBD | 136 | V4 | 7171.5 |
+| MALL | Human | ALL | 136 | V4 | 6220 |
+| ob_goodrich | Human | OB | 136 | V4 | 3272 |
+| par_scheperjans | Human | Par | 136 | V4 | 4781.5 |
+| sw_sed_detender | Marine | Sediment | 102 | V4 | 6220 |
+| wood_plastic_kesy | Marine | Plastic | 36 | V4-V5 | 4781.5 |
 
 The folder structure was organized as follows:\
 `…/project-microbiome-da/Studies/study_name/...`
 
 ## Differential Abundance Testing
 
-Initially, all DA tools were executed using a Docker image provided by the original paper[^1]. However, downstream analysis revealed discrepancies between the script’s output and the results reported in the paper. To address this, we ran each tool separately using individual scripts also provided by the original authors to verify the process and results.
+Initially, all DA tools were executed using a Docker image provided by
+the original paper[^1]. However, downstream analysis revealed
+discrepancies between the script’s output and the results reported in
+the paper. To address this, we ran each tool separately using individual
+scripts also provided by the original authors to verify the process and
+results.
 
-[^1]: [dockerdkd/hackathon2021](https://hub.docker.com/r/dockerdkd/hackathon2021) and further instructions were available on the [project wiki](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/wiki/Run-multiple-DA-tools-on-datasets-using-Docker-Image) website
+[^1]: [dockerdkd/hackathon2021](https://hub.docker.com/r/dockerdkd/hackathon2021)
+    and further instructions were available on the [project
+    wiki](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/wiki/Run-multiple-DA-tools-on-datasets-using-Docker-Image)
+    website
 
-Each of the eight tools was run on both unfiltered and filtered ASV tables. Filtering involved removing ASVs present in fewer than 10% of samples. While most tools are designed for absolute abundance data, sequencing data is relative. To address this, we applied the centered log-ratio (CLR) transformation, converting read counts into ratios of taxa abundances within a sample. Two tools, the t-test and a Wilcoxon test, were run with rarefied tables, as this is the recommended input for these methods. Details on rarefaction are provided below.
+Each of the eight tools was run on both unfiltered and filtered ASV
+tables. Filtering involved removing ASVs present in fewer than 10% of
+samples. While most tools are designed for absolute abundance data,
+sequencing data is relative. To address this, we applied the centered
+log-ratio (CLR) transformation, converting read counts into ratios of
+taxa abundances within a sample. Two tools, the t-test and a Wilcoxon
+test, were run with rarefied tables, as this is the recommended input
+for these methods. Details on rarefaction are provided below.
 
-For significance testing, we maintained an alpha value of 0.05 and used FDR-adjusted p-values, following the approach in the original paper. P-values were corrected using the Benjamini-Hochberg method.
-
+For significance testing, we maintained an alpha value of 0.05 and used
+FDR-adjusted p-values, following the approach in the original paper.
+P-values were corrected using the Benjamini-Hochberg method.
 
 ### ANCOM-II @mandal2015analysis
-ANCOM-II calculates log-ratios for each feature, which are then tested for significance using Wilcoxon rank-sum tests. The proportion of significant tests is calculated, known as the W-statistic. A detection threshold is applied to identify differentially abundant ASVs. This method helps capture subtle differences in microbial abundance across conditions by leveraging a robust statistical approach for compositional data.
+
+ANCOM-II calculates log-ratios for each feature, which are then tested
+for significance using Wilcoxon rank-sum tests. The proportion of
+significant tests is calculated, known as the W-statistic. A detection
+threshold is applied to identify differentially abundant ASVs. This
+method helps capture subtle differences in microbial abundance across
+conditions by leveraging a robust statistical approach for compositional
+data.
 
 ### DESeq2 @love2014moderated
-DESeq2 normalizes the data by estimating size factors to account for variations in library sizes. It uses a negative binomial distribution to model the count data, incorporating mean and dispersion parameters. Bayesian shrinkage is applied to adjust the dispersion estimates toward the overall trend. Significant ASVs are identified using a Wald test, which allows for more precise identification of differential abundance while accounting for variability in sequencing depth.
+
+DESeq2 normalizes the data by estimating size factors to account for
+variations in library sizes. It uses a negative binomial distribution to
+model the count data, incorporating mean and dispersion parameters.
+Bayesian shrinkage is applied to adjust the dispersion estimates toward
+the overall trend. Significant ASVs are identified using a Wald test,
+which allows for more precise identification of differential abundance
+while accounting for variability in sequencing depth.
 
 ### edgeR @chen2024edger
-edgeR normalizes data using relative log expression (RLE) and applies Bayesian shrinkage to tagwise dispersion estimates for each ASV. The method uses an exactTest to identify significant features by comparing the counts across sample groups, effectively handling the variability in sequencing data while adjusting for small sample sizes.
+
+edgeR normalizes data using relative log expression (RLE) and applies
+Bayesian shrinkage to tagwise dispersion estimates for each ASV. The
+method uses an exactTest to identify significant features by comparing
+the counts across sample groups, effectively handling the variability in
+sequencing data while adjusting for small sample sizes.
 
 ### limma voom (TMM and TMMwsp) @law2014voom
-Data normalization in limma voom is done using the Trimmed Mean of M-values (TMM) method or the TMM with Singleton Pairing (TMMwsp) method. Voom transforms raw count data into log2-CPM values, then estimates precision weights for each sample to account for heteroscedasticity in the data. Limma fits a linear model to the transformed data, and Bayesian methods are used to calculate moderated t-statistics and p-values, improving the accuracy and reliability of differential abundance detection.
+
+Data normalization in limma voom is done using the Trimmed Mean of
+M-values (TMM) method or the TMM with Singleton Pairing (TMMwsp) method.
+Voom transforms raw count data into log2-CPM values, then estimates
+precision weights for each sample to account for heteroscedasticity in
+the data. Limma fits a linear model to the transformed data, and
+Bayesian methods are used to calculate moderated t-statistics and
+p-values, improving the accuracy and reliability of differential
+abundance detection.
 
 ### t-test (rare) @baldi2001bayesian
-For the t-test, total sum scaling normalization is applied to the feature table, adjusting for varying sequencing depths. The unpaired Welch’s t-test is then used to identify significant ASVs, making it suitable for comparing groups with unequal variances in their abundance distributions.
 
-### Wilcoxon (CLR and rare)  @saha2016novel
-The Wilcoxon rank-sum test is applied to each feature, comparing sample groupings to identify differential abundance. Both CLR-transformed abundances and raw feature abundances are tested, providing insights into microbial differences while accounting for compositional biases in the data. This non-parametric approach is particularly useful when the data does not follow a normal distribution, making it a robust method for detecting changes in microbial communities.
+For the t-test, total sum scaling normalization is applied to the
+feature table, adjusting for varying sequencing depths. The unpaired
+Welch’s t-test is then used to identify significant ASVs, making it
+suitable for comparing groups with unequal variances in their abundance
+distributions.
+
+### Wilcoxon (CLR and rare) @saha2016novel
+
+The Wilcoxon rank-sum test is applied to each feature, comparing sample
+groupings to identify differential abundance. Both CLR-transformed
+abundances and raw feature abundances are tested, providing insights
+into microbial differences while accounting for compositional biases in
+the data. This non-parametric approach is particularly useful when the
+data does not follow a normal distribution, making it a robust method
+for detecting changes in microbial communities.
 
 ## Pipeline and Scripts
 
-The analysis pipelines and associated scripts were adapted from the provided GitHub repository. A new **"scripts"** folder was created under the main project directory to house custom scripts for running and managing the tools.
+The analysis pipelines and associated scripts were adapted from the
+provided GitHub repository. A new **"scripts"** folder was created under
+the main project directory to house custom scripts for running and
+managing the tools.
 
 ### Scripts Overview
-The full list of scripts used in this analysis is provided as a footnote [^2].
+
+The full list of scripts used in this analysis is provided as a footnote
+[^2].
 
 [^2]:
-| Script Name                                      | Description                                                                                              |
-|--------------------------------------------------|----------------------------------------------------------------------------------------------------------|
-| **`code.qmd`**                                    | The main pipeline code for this report, orchestrating the overall analysis.                              |
-| **`simulation.qmd`**                              | Simulates an additional dataset using MIDASim for comparison.                                             |
-| **`scripts/cp_metadata_to_meta.sh`**              | Standardizes metadata file names (renames `study_metadata.tsv` to `study_meta.tsv`) for compatibility.     |
-| **`scripts/Run_Tools_Filtering.qmd`**             | Filters datasets by a 10% prevalence cutoff and runs all tools on the filtered datasets from the paper and the simulated dataset. |
-| **`scripts/Run_Tools_simulation_studies_Filtering.qmd`** | Filters and runs tools on the simulated datasets.                                                        |
-| **`scripts/Run_Tools_NoFiltering.qmd`**           | Runs all tools on unfiltered datasets from the paper and the simulated dataset.                          |
-| **`scripts/Run_Tools_simulation_studies_NoFiltering.qmd`** | Runs tools on unfiltered simulated datasets.                                                           |
-| **`scripts/Run_Tools.sh`**                       | Runs all QMD files in parallel (`Run_Tools_(No)Filtering.qmd`, `Run_Tools_simulation_studies_(No)Filtering.qmd`). |
-| **`scripts/calc_aitchison_permanova.qmd`**        | Computes PERMANOVA on Aitchison's distance between two sample groups for each tested dataset.            |
-| **`scripts/total_time.sh`**                       | Tracks the overall runtime for each analysis by logging times in `time_file.txt`.                        |
-| **`scripts/origdata_to_data.sh`**                 | Reduces the downloaded data to include only the studies and tools used in this project, streamlining the dataset. |
-| **`scripts/run_all.sh`**                          | The initial script to run all tools via the Docker image provided by the original paper, under both **No Filtering** and **Filtered** conditions. Rarefaction depth is set at 2000. |
+    | Script Name | Description |
+    |----|----|
+    | **`code.qmd`** | The main pipeline code for this report, orchestrating the overall analysis. |
+    | **`simulation.qmd`** | Simulates an additional dataset using MIDASim for comparison. |
+    | **`scripts/cp_metadata_to_meta.sh`** | Standardizes metadata file names (renames `study_metadata.tsv` to `study_meta.tsv`) for compatibility. |
+    | **`scripts/Run_Tools_Filtering.qmd`** | Filters datasets by a 10% prevalence cutoff and runs all tools on the filtered datasets from the paper and the simulated dataset. |
+    | **`scripts/Run_Tools_simulation_studies_Filtering.qmd`** | Filters and runs tools on the simulated datasets. |
+    | **`scripts/Run_Tools_NoFiltering.qmd`** | Runs all tools on unfiltered datasets from the paper and the simulated dataset. |
+    | **`scripts/Run_Tools_simulation_studies_NoFiltering.qmd`** | Runs tools on unfiltered simulated datasets. |
+    | **`scripts/Run_Tools.sh`** | Runs all QMD files in parallel (`Run_Tools_(No)Filtering.qmd`, `Run_Tools_simulation_studies_(No)Filtering.qmd`). |
+    | **`scripts/calc_aitchison_permanova.qmd`** | Computes PERMANOVA on Aitchison's distance between two sample groups for each tested dataset. |
+    | **`scripts/total_time.sh`** | Tracks the overall runtime for each analysis by logging times in `time_file.txt`. |
+    | **`scripts/origdata_to_data.sh`** | Reduces the downloaded data to include only the studies and tools used in this project, streamlining the dataset. |
+    | **`scripts/run_all.sh`** | The initial script to run all tools via the Docker image provided by the original paper, under both **No Filtering** and **Filtered** conditions. Rarefaction depth is set at 2000. |
 
 ### Results Organization
-The results for each dataset were organized into two main subfolders: **No_filt_Results** and **Filt_Results**. The No_filt_Results folder contained results generated without applying any prevalence filtering (0%), while the Filt_Results folder held results generated with a 10% prevalence filter.
 
-Within these subfolders, results were further categorized by tool. Each tool's output was stored in a directory path following this format: `…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`.
+The results for each dataset were organized into two main subfolders:
+**No_filt_Results** and **Filt_Results**. The No_filt_Results folder
+contained results generated without applying any prevalence filtering
+(0%), while the Filt_Results folder held results generated with a 10%
+prevalence filter.
 
-Each dataset directory contained two key components: the **Results Files**, which included a `tool_results.tsv` file for each tool used in the analysis, and **Timing Information**, which consisted of a `time_file.txt` documenting the execution time for each tool, including the preprocessing and filtering steps.
+Within these subfolders, results were further categorized by tool. Each
+tool's output was stored in a directory path following this format:
+`…/project-microbiome-da/Studies/study_name/{Filtering/noFiltering}_Results/tool_folder/tool_results.tsv`.
 
-This organized structure made it easier to compare results across different tools and datasets under various conditions.
+Each dataset directory contained two key components: the **Results
+Files**, which included a `tool_results.tsv` file for each tool used in
+the analysis, and **Timing Information**, which consisted of a
+`time_file.txt` documenting the execution time for each tool, including
+the preprocessing and filtering steps.
 
+This organized structure made it easier to compare results across
+different tools and datasets under various conditions.
 
 ### Performance
 
-The entire analysis pipeline, which included running all selected differential abundance tools across all datasets, was completed in approximately 83,115 seconds, equivalent to roughly 23 hours. This computation was performed on a Linux Ubuntu 20.04 LTS system equipped with a modern CPU featuring 8 cores. To optimize the process, the Run_Tools.sh script was used, which allowed for the parallel execution of the workload across 6 CPUs.
+The entire analysis pipeline, which included running all selected
+differential abundance tools across all datasets, was completed in
+approximately 83,115 seconds, equivalent to roughly 23 hours. This
+computation was performed on a Linux Ubuntu 20.04 LTS system equipped
+with a modern CPU featuring 8 cores. To optimize the process, the
+Run_Tools.sh script was used, which allowed for the parallel execution
+of the workload across 6 CPUs.
 
-Due to issues with the Docker environment, it was not used as originally planned. Instead, the analysis was conducted using the native setup, ensuring that each tool was executed independently. The execution time for each dataset was recorded in `time_file.txt` files, providing a detailed breakdown of the processing duration for each tool, including preprocessing and filtering steps. This setup enabled a streamlined workflow while maintaining consistency and reproducibility throughout the analyses.
+Due to issues with the Docker environment, it was not used as originally
+planned. Instead, the analysis was conducted using the native setup,
+ensuring that each tool was executed independently. The execution time
+for each dataset was recorded in `time_file.txt` files, providing a
+detailed breakdown of the processing duration for each tool, including
+preprocessing and filtering steps. This setup enabled a streamlined
+workflow while maintaining consistency and reproducibility throughout
+the analyses.
 
-After preparing the data, we proceed with comparing the number of significant hits across different tools. In the following sections, we guide the reader through this workflow, breaking it down into chunks of code with explanations. We begin by simulating additional datasets and then move on to the analysis and the creation of the figures.
+After preparing the data, we proceed with comparing the number of
+significant hits across different tools. In the following sections, we
+guide the reader through this workflow, breaking it down into chunks of
+code with explanations. We begin by simulating additional datasets and
+then move on to the analysis and the creation of the figures.
 
 ## Setup
 
-First, we load essential libraries, which are used for visualizing the results and performing statistical tests. We then define the root directory for the project, ensuring all data files are in the correct path.
+First, we load essential libraries, which are used for visualizing the
+results and performing statistical tests. We then define the root
+directory for the project, ensuring all data files are in the correct
+path.
 
 ```{r libraries, message=FALSE, error=FALSE, warning=FALSE}
 knitr::opts_chunk$set(echo = TRUE)
@@ -169,15 +327,29 @@ knitr::opts_knit$set(root.dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester
 
 ## Simulating Microbiome Data with MIDASim
 
-We used the MIDASim package (v0.1.0) to simulate a microbiome dataset. This package offers two modes for simulation: a non-parametric mode, which uses a rank-based approach and closely resembles the template data, and a parametric mode, which uses a three-parameter gamma distribution. The parametric mode provides more flexibility by allowing users to manually adjust parameters. We tested both modes and decided to use the parametric approach to give us the option of adding more simulated datasets with different parameters if time allowed.
+We used the MIDASim package (v0.1.0) to simulate a microbiome dataset.
+This package offers two modes for simulation: a non-parametric mode,
+which uses a rank-based approach and closely resembles the template
+data, and a parametric mode, which uses a three-parameter gamma
+distribution. The parametric mode provides more flexibility by allowing
+users to manually adjust parameters. We tested both modes and decided to
+use the parametric approach to give us the option of adding more
+simulated datasets with different parameters if time allowed.
 
-As a template, we used a microbiome dataset from patients with Inflammatory Bowel Disease (IBD), sourced from the HMP2 study. This dataset, published in Nature (2019), provides detailed multi-omics data on the gut microbial ecosystem in IBD patients. The dataset is readily accessible through the MIDASim GitHub repository. [GitHub](https://github.com/mengyu-he/MIDASim/tree/master%20or%20Lloyd-Price,%20J.,%20Arze,%20C.,%20Ananthakrishnan,%20A.N.%20et%20al.%20Multi-omics%20of%20the%20gut%20microbial%20ecosystem%20in%20inflammatory%20bowel%20diseases.%20Nature%20569,%20655–662%20(2019).%20https://doi.org/10.1038/s41586-019-1237-9.).
+As a template, we used a microbiome dataset from patients with
+Inflammatory Bowel Disease (IBD), sourced from the HMP2 study. This
+dataset, published in Nature (2019), provides detailed multi-omics data
+on the gut microbial ecosystem in IBD patients. The dataset is readily
+accessible through the MIDASim GitHub repository.
+[GitHub](https://github.com/mengyu-he/MIDASim/tree/master%20or%20Lloyd-Price,%20J.,%20Arze,%20C.,%20Ananthakrishnan,%20A.N.%20et%20al.%20Multi-omics%20of%20the%20gut%20microbial%20ecosystem%20in%20inflammatory%20bowel%20diseases.%20Nature%20569,%20655–662%20(2019).%20https://doi.org/10.1038/s41586-019-1237-9.).
 
 ```{r ibd_data, message=FALSE, warning=FALSE}
 data("count.ibd")
 ```
 
-Samples with fewer than 3,000 reads and taxa present in fewer than 2 samples were removed from the dataset.
+Samples with fewer than 3,000 reads and taxa present in fewer than 2
+samples were removed from the dataset.
+
 ```{r ibd_data2, message=FALSE, warning=FALSE}
 IBD16S()
 
@@ -187,7 +359,15 @@ count.ibd = count.ibd[, colSums(count.ibd>0)>1]
 dim(count.ibd)
 ```
 
-The `MIDASim.setup()` function initializes the MIDASim model using the template data in two key steps: first, it models the presence-absence relationships among taxa, and then it generates the non-zero abundance values. This process estimates the parameters needed for microbiome simulation. These parameters can then be adjusted using the `MIDASim.modify()` function, allowing for customization of library sizes, relative abundances, or other model properties. Finally, the `MIDASim()` function is used to generate simulated microbiome data based on the modified parameters.
+The `MIDASim.setup()` function initializes the MIDASim model using the
+template data in two key steps: first, it models the presence-absence
+relationships among taxa, and then it generates the non-zero abundance
+values. This process estimates the parameters needed for microbiome
+simulation. These parameters can then be adjusted using the
+`MIDASim.modify()` function, allowing for customization of library
+sizes, relative abundances, or other model properties. Finally, the
+`MIDASim()` function is used to generate simulated microbiome data based
+on the modified parameters.
 
 ```{r parametric_mode, message=FALSE, warning=FALSE}
 count.ibd.setup_param = MIDASim.setup(otu.tab = count.ibd, mode = 'parametric')
@@ -203,7 +383,13 @@ simulated.data_param = MIDASim(count.ibd.modified_param) # simulate microbiome d
 summary(simulated.data_param)
 ```
 
-The simulated data is exported, with the count table (`sim_count`) representing the ASVs table. This table is saved in a tab-separated format for further use. Additionally, sample IDs are assigned to the simulated data, and a metadata table is created to include group labels (e.g., "Healthy" or "Disease") for each sample. Both the ASVs table and the metadata table are saved as separate files for use in downstream analyses.
+The simulated data is exported, with the count table (`sim_count`)
+representing the ASVs table. This table is saved in a tab-separated
+format for further use. Additionally, sample IDs are assigned to the
+simulated data, and a metadata table is created to include group labels
+(e.g., "Healthy" or "Disease") for each sample. Both the ASVs table and
+the metadata table are saved as separate files for use in downstream
+analyses.
 
 ```{r export_sim_data, message=FALSE, warning=FALSE}
 # Save ASVs table (simulated counts)
@@ -232,7 +418,10 @@ write.table(meta_param,
             col.names = TRUE)
 ```
 
-Now we create a taxonomy table by merging ASV counts with taxonomic information. To do this, we need to merge the ASV count data (IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the genus column from the taxonomy data to group the ASVs.
+Now we create a taxonomy table by merging ASV counts with taxonomic
+information. To do this, we need to merge the ASV count data
+(IBD16S_mtx) with the taxonomy data (IBD16S_tax) so that you can use the
+genus column from the taxonomy data to group the ASVs.
 
 ```{r create_taxtab, message=FALSE, warning=FALSE}
 # Get the simulated ASV counts
@@ -253,7 +442,11 @@ asv_param_with_taxonomy <- merge(param_asv_df,
                                  all.x = TRUE)
 ```
 
-After merging, the counts are aggregated at the genus level, and a genus table is created and exported in a tab-separated format for subsequent analyses. The genus names are formatted to include their full taxonomic hierarchy for clarity and compatibility.
+After merging, the counts are aggregated at the genus level, and a genus
+table is created and exported in a tab-separated format for subsequent
+analyses. The genus names are formatted to include their full taxonomic
+hierarchy for clarity and compatibility.
+
 ```{r create_taxtab3, message=FALSE, warning=FALSE}
 genus_table_taxonomy_param <- asv_param_with_taxonomy %>%
   mutate(`#OTU ID` = paste("k__", Kingdom, 
@@ -273,7 +466,10 @@ write.table(genus_table_taxonomy_param,
             col.names = TRUE)
 ```
 
-Next, a rarefied ASV table is generated to standardize sequencing depth across samples. This involves using a rarefaction depth of 2000 reads. The rarefied ASV table is then exported for use in downstream analyses.
+Next, a rarefied ASV table is generated to standardize sequencing depth
+across samples. This involves using a rarefaction depth of 2000 reads.
+The rarefied ASV table is then exported for use in downstream analyses.
+
 ```{r, warning=FALSE, message=FALSE, warning=FALSE}
 sim_data_asv <- read.table("simulation_studies/MIDASim_param/simulatedMIDASim_param_ASVs_table.tsv", sep="\t", 
                             header=T, 
@@ -291,12 +487,17 @@ write.table(sim_data_asv_table_rare,
             quote= FALSE)
 ```
 
-Finally, this concludes the simulation phase of the project, and the workflow moves on to analyzing the datasets and comparing the performance of different differential abundance tools.
+Finally, this concludes the simulation phase of the project, and the
+workflow moves on to analyzing the datasets and comparing the
+performance of different differential abundance tools.
 
 ## Data Preparation, Community Metrics Calculation, and Dataset Similarity Analysis
+
 ### Dataset and Tool Setup
 
-We set up a list of study names and their corresponding labels for the datasets used in this analysis. We also define the DA tools that will be used in the analysis.
+We set up a list of study names and their corresponding labels for the
+datasets used in this analysis. We also define the DA tools that will be
+used in the analysis.
 
 ```{r setup_data, message=FALSE, warning=FALSE}
 Data_set_names <- c( ArcticFireSoils="Soil - Fires",
@@ -359,17 +560,23 @@ Metadata_renames <- c(log_N="log(Sample Size)",
 
 ```
 
-
 ### Tool Execution Validation
 
-To confirm that all Differential Abundance tools ran successfully across the datasets, a validation step was performed. This step checks for the presence of result files (`.tsv`) for each tool and dataset, generating a table that indicates whether the expected output exists. If files are missing or tools did not run correctly, they are logged and warnings are issued.
+To confirm that all Differential Abundance tools ran successfully across
+the datasets, a validation step was performed. This step checks for the
+presence of result files (`.tsv`) for each tool and dataset, generating
+a table that indicates whether the expected output exists. If files are
+missing or tools did not run correctly, they are logged and warnings are
+issued.
 
-The function returns three key components: 
--   **Presence Table**: Indicates whether output files exist for each tool and dataset.
--   **File Paths**: File paths of the first .tsv file found in each tool directory. 
--   **Missing Tools**: List of tools that did not produce results for any given study. 
+The function returns three key components: - **Presence Table**:
+Indicates whether output files exist for each tool and dataset. - **File
+Paths**: File paths of the first .tsv file found in each tool
+directory. - **Missing Tools**: List of tools that did not produce
+results for any given study.
 
-Additionally, the number of missing tools is calculated for filtered and unfiltered result sets to ensure completeness.
+Additionally, the number of missing tools is calculated for filtered and
+unfiltered result sets to ensure completeness.
 
 ```{r, message=FALSE, warning=FALSE}
 # Function to create the presence table and file paths
@@ -434,12 +641,16 @@ missing_tools <- no_filt_results$missing_tools
 
 ```
 
-
 ### Reading DA Tool Results
 
-The `read_hackathon_results` function loads the output files from various DA tools and combines them into a list of data frames. Each tool's result is read from its respective `.tsv` file, and the p-values are adjusted for multiple comparisons (FDR correction for Wilcoxon and t-test; specific processing for ANCOM). The function returns two objects: 
--   **`raw_tables`**: list containing the raw results from each tool 
--   **`adjP_table`**: combined table of adjusted p-values for each study and tool
+The `read_hackathon_results` function loads the output files from
+various DA tools and combines them into a list of data frames. Each
+tool's result is read from its respective `.tsv` file, and the p-values
+are adjusted for multiple comparisons (FDR correction for Wilcoxon and
+t-test; specific processing for ANCOM). The function returns two
+objects: - **`raw_tables`**: list containing the raw results from each
+tool - **`adjP_table`**: combined table of adjusted p-values for each
+study and tool
 
 ```{r, message=FALSE, warning=FALSE}
 read_hackathon_results <- function(study, results_folder){
@@ -518,7 +729,10 @@ read_hackathon_results <- function(study, results_folder){
 
 ### Mapping and Combining Corrected P-values
 
-In this section, we define the adjusted p-value column names for each DA tool. Since each tool may use a different name for the corrected p-value column, we create the `adjP_colname` list to map each tool to its respective column name.
+In this section, we define the adjusted p-value column names for each DA
+tool. Since each tool may use a different name for the corrected p-value
+column, we create the `adjP_colname` list to map each tool to its
+respective column name.
 
 ```{r comd_corr_p-val, message=FALSE, warning=FALSE}
 adjP_colname <- list()
@@ -532,7 +746,9 @@ adjP_colname[["limma_voom_TMM"]] <- "adj.P.Val"
 adjP_colname[["limma_voom_TMMwsp"]] <- "adj.P.Val"
 ```
 
-Using this, we apply the read_hackathon_results function to read the results for each study's filtered (`Filt_Results`) and unfiltered (`No_filt_Results`) datasets, storing them in separate lists.
+Using this, we apply the read_hackathon_results function to read the
+results for each study's filtered (`Filt_Results`) and unfiltered
+(`No_filt_Results`) datasets, storing them in separate lists.
 
 ```{r res1, message=FALSE, warning=FALSE}
 filt_results <- lapply(hackathon_study_ids, read_hackathon_results, results_folder = "Filt_Results")
@@ -545,13 +761,22 @@ names(unfilt_results) <- hackathon_study_ids
 
 ### ASV Tables
 
-This section handles the reading of ASV tables and associated metadata for each study. The `Read_study_table` function is used to read the ASV table and metadata (grouping) files. It ensures that the number of samples in the ASV table matches the number of entries in the metadata. If there is a mismatch, the ASV table is filtered to retain only the matching samples.
+This section handles the reading of ASV tables and associated metadata
+for each study. The `Read_study_table` function is used to read the ASV
+table and metadata (grouping) files. It ensures that the number of
+samples in the ASV table matches the number of entries in the metadata.
+If there is a mismatch, the ASV table is filtered to retain only the
+matching samples.
 
-Two types of ASV tables are read: 
--   **Rare ASV table**: Contains the rarefied ASVs, where the rarefied read depth was taken to be the lowest read depth of any sample in the dataset over 2000 reads (with samples below this threshold discarded). 
--   **Non-rare ASV table**: Contains the full set of ASVs.
+Two types of ASV tables are read: - **Rare ASV table**: Contains the
+rarefied ASVs, where the rarefied read depth was taken to be the lowest
+read depth of any sample in the dataset over 2000 reads (with samples
+below this threshold discarded). - **Non-rare ASV table**: Contains the
+full set of ASVs.
 
-The resulting ASV tables are stored in the `filt_study_tab` (filtered) and `unfilt_study_tab` (unfiltered) lists, with the data saved for later use.
+The resulting ASV tables are stored in the `filt_study_tab` (filtered)
+and `unfilt_study_tab` (unfiltered) lists, with the data saved for later
+use.
 
 ```{r, message=FALSE, warning=FALSE}
 Read_study_table <- function(address, grp_address){
@@ -679,7 +904,10 @@ saveRDS(filt_results, "data/filt_results.RDS")
 
 ### Load Data and Calculate Dataset Statistics
 
-In this section, we load the pre-processed results and ASV tables for both rarefied and non-rarefied data. These datasets, which include filtered and unfiltered DA tool results as well as ASV tables, serve as the foundation for the following analyses and visualizations.
+In this section, we load the pre-processed results and ASV tables for
+both rarefied and non-rarefied data. These datasets, which include
+filtered and unfiltered DA tool results as well as ASV tables, serve as
+the foundation for the following analyses and visualizations.
 
 ```{r data_prep, message=FALSE, warning=FALSE}
 filt_results <- readRDS("data/filt_results.RDS")
@@ -689,9 +917,17 @@ unfilt_study_tab  <- readRDS("data/unfilt_study_tab.RDS")
 filt_study_tab <- readRDS("data/filt_study_tab.RDS")
 ```
 
-Next, we calculate various community metrics and dataset characteristics for the ASV tables. These metrics help assess the structure of each dataset and ensure a robust comparative analysis. The metrics include sparsity, number of features, median read depth, median richness, depth range, and coefficient of variation (CoV) for depth range. 
+Next, we calculate various community metrics and dataset characteristics
+for the ASV tables. These metrics help assess the structure of each
+dataset and ensure a robust comparative analysis. The metrics include
+sparsity, number of features, median read depth, median richness, depth
+range, and coefficient of variation (CoV) for depth range.
 
-We define custom functions to compute dataset-specific statistics. The `Calc_Other_community_metrics` function handles metrics for both rarefied and non-rarefied ASV tables, while `Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered out during preprocessing.
+We define custom functions to compute dataset-specific statistics. The
+`Calc_Other_community_metrics` function handles metrics for both
+rarefied and non-rarefied ASV tables, while
+`Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered
+out during preprocessing.
 
 ```{r metric_calc, function,message=FALSE, warning=FALSE}
 Calc_Other_community_metrics <- function(List_tab){
@@ -807,7 +1043,10 @@ Calc_percent_in_unfilt_only  <- function(filt_tab, unfilt_tab){
 
 #### Function Testing and Validation
 
-To ensure the accuracy of our calculations, we test the functions on synthetic datasets. This step verifies that the functions perform as expected across a variety of scenarios, such as varying levels of sparsity, richness, and filtering.
+To ensure the accuracy of our calculations, we test the functions on
+synthetic datasets. This step verifies that the functions perform as
+expected across a variety of scenarios, such as varying levels of
+sparsity, richness, and filtering.
 
 ```{r func_testing_val, eval=F , message=FALSE, warning=FALSE}
 test_list <- list()
@@ -843,9 +1082,18 @@ test_percent2
 ```
 
 #### Dataset Metrics Calculation and Scaling
-In this section, we calculate various community metrics for both the filtered and unfiltered ASV tables, producing numerical summaries and scaled representations for downstream analysis. The community metrics include sparsity, number of features, median depth, richness, and other relevant descriptive statistics for both rarefied and non-rarefied datasets.
 
-We utilize the functions from the previous section to calculate these metrics for the filtered and unfiltered datasets. Additionally, we calculate the percentage of ASVs filtered out during preprocessing to assess the impact of filtering on the data.
+In this section, we calculate various community metrics for both the
+filtered and unfiltered ASV tables, producing numerical summaries and
+scaled representations for downstream analysis. The community metrics
+include sparsity, number of features, median depth, richness, and other
+relevant descriptive statistics for both rarefied and non-rarefied
+datasets.
+
+We utilize the functions from the previous section to calculate these
+metrics for the filtered and unfiltered datasets. Additionally, we
+calculate the percentage of ASVs filtered out during preprocessing to
+assess the impact of filtering on the data.
 
 ```{r cal_dataset_char1, message=FALSE, warning=FALSE}
 #calculating metrics
@@ -857,7 +1105,9 @@ unfilt_community_metrics <- Calc_Other_community_metrics(unfilt_study_tab)
 unfilt_percent_under_10percent.prevalence <- Calc_percent_in_unfilt_only(filt_tab = filt_study_tab, unfilt_tab = unfilt_study_tab)
 ```
 
-The calculated metrics are converted into structured tables for easier manipulation and visualization. We process both rarefied and non-rarefied datasets into numeric matrices.
+The calculated metrics are converted into structured tables for easier
+manipulation and visualization. We process both rarefied and
+non-rarefied datasets into numeric matrices.
 
 ```{r cal_dataset_char2, message=FALSE, warning=FALSE}
 #generating summary tables
@@ -884,7 +1134,10 @@ unfilt_nonrare_metrics_df <- matrix(as.numeric(unfilt_nonrare_metrics_df),
                                dimnames = dimnames(unfilt_nonrare_metrics_df))
 ```
 
-To prepare the metrics for visualization or further analysis, we scale the data. Scaling standardizes the values, making them comparable across datasets and metrics. By scaling the data, we ensure that differences in value ranges between metrics do not bias subsequent analyses.
+To prepare the metrics for visualization or further analysis, we scale
+the data. Scaling standardizes the values, making them comparable across
+datasets and metrics. By scaling the data, we ensure that differences in
+value ranges between metrics do not bias subsequent analyses.
 
 ```{r cal_dataset_char3, message=FALSE, warning=FALSE}
 #scaling the metrics
@@ -895,7 +1148,14 @@ scale_unfilt_nonrare_metrics_df <- scale(unfilt_nonrare_metrics_df)
 ```
 
 #### How Similar Are the Datasets? {#sec-similarities}
-In this section, we assess the similarity between different datasets by examining their correlations and distances. This analysis is performed using the scaled metrics for the unfiltered non-rarefied data. By evaluating these similarities, we can better understand how closely related the datasets are based on their community metrics. First, we calculate the Pearson correlation between the datasets and visualize it using a correlation plot.
+
+In this section, we assess the similarity between different datasets by
+examining their correlations and distances. This analysis is performed
+using the scaled metrics for the unfiltered non-rarefied data. By
+evaluating these similarities, we can better understand how closely
+related the datasets are based on their community metrics. First, we
+calculate the Pearson correlation between the datasets and visualize it
+using a correlation plot.
 
 ```{r similarities, message=FALSE, warning=FALSE}
 # correlations
@@ -907,12 +1167,22 @@ dist_datasets <- dist(scale_unfilt_nonrare_metrics_df)
 pheatmap(dist_datasets, labels_row = Data_set_names)
 ```
 
-Although not included in the original study by Nearing et al. @nearing2022microbiome, we created a correlation plot and a heatmap of community measures to explore the similarity in dataset compositions. The visualizations focus on the unfiltered non-rarefied data, providing insights into how the datasets relate to each other.
+Although not included in the original study by Nearing et al.
+@nearing2022microbiome, we created a correlation plot and a heatmap of
+community measures to explore the similarity in dataset compositions.
+The visualizations focus on the unfiltered non-rarefied data, providing
+insights into how the datasets relate to each other.
 
 ### Number of Significant ASVs
-In this section, we calculate the number and percentage of statistically significant ASVs identified in both filtered and unfiltered datasets. This analysis helps us understand how preprocessing steps affect the detection of significant ASVs across different tools.
 
-We initialize empty data frames to store the counts and percentages of significant ASVs for each dataset and analysis tool. Separate tables are maintained for filtered and unfiltered datasets.
+In this section, we calculate the number and percentage of statistically
+significant ASVs identified in both filtered and unfiltered datasets.
+This analysis helps us understand how preprocessing steps affect the
+detection of significant ASVs across different tools.
+
+We initialize empty data frames to store the counts and percentages of
+significant ASVs for each dataset and analysis tool. Separate tables are
+maintained for filtered and unfiltered datasets.
 
 ```{r num_sig_ASV1, message=FALSE, warning=FALSE}
 #generating summary tables for significant ASVs
@@ -931,7 +1201,10 @@ unfilt_sig_counts <- sig_counts
 unfilt_sig_percent <- sig_counts
 ```
 
-Using adjusted p-values (`adjP_table`) from the filtered datasets, we compute the number of significant ASVs for each tool. We also calculate the percentage of significant ASVs relative to the total number of ASVs in rarefied and non-rarefied tables.
+Using adjusted p-values (`adjP_table`) from the filtered datasets, we
+compute the number of significant ASVs for each tool. We also calculate
+the percentage of significant ASVs relative to the total number of ASVs
+in rarefied and non-rarefied tables.
 
 ```{r num_sig_ASV2, message=FALSE, warning=FALSE}
 #calculating significant ASVs for filtered datasets
@@ -962,7 +1235,9 @@ for(study in rownames(filt_sig_counts)) {
 }
 ```
 
-The same process is repeated for unfiltered datasets, ensuring consistency in the calculation of significant ASV counts and percentages.
+The same process is repeated for unfiltered datasets, ensuring
+consistency in the calculation of significant ASV counts and
+percentages.
 
 ```{r num_sig_ASV3, message=FALSE, warning=FALSE}
 #calculating significant ASVs for unfiltered datasets
@@ -993,16 +1268,23 @@ for(study in rownames(unfilt_sig_counts)) {
 
 ### Mean Percent of Significant ASVs Across All Datasets
 
-This section summarizes the average percentage of significant ASVs identified by each tool across all datasets. By calculating the mean percentages for both filtered and unfiltered datasets, we gain insights into the overall performance and sensitivity of the analysis tools.
+This section summarizes the average percentage of significant ASVs
+identified by each tool across all datasets. By calculating the mean
+percentages for both filtered and unfiltered datasets, we gain insights
+into the overall performance and sensitivity of the analysis tools.
 
-For the filtered datasets, the mean percentage of significant ASVs is calculated for each tool. The percentages are sorted to rank the tools by their average performance.
+For the filtered datasets, the mean percentage of significant ASVs is
+calculated for each tool. The percentages are sorted to rank the tools
+by their average performance.
 
 ```{r print_mean_per_filt, message=FALSE, warning=FALSE}
 #calculating mean percentages for filtered datasets
 filt_mean_percent <- print(sort(colSums(filt_sig_percent[, -1], na.rm = TRUE) / (colSums(! is.na(filt_sig_percent[, -1])))))
 ```
 
-Similarly, the mean percentage of significant ASVs is computed for the unfiltered datasets, allowing us to compare the tools' performance across preprocessing conditions.
+Similarly, the mean percentage of significant ASVs is computed for the
+unfiltered datasets, allowing us to compare the tools' performance
+across preprocessing conditions.
 
 ```{r print_mean_per_unfilt, message=FALSE, warning=FALSE}
 #calculating mean percentages for unfiltered datasets
@@ -1010,10 +1292,18 @@ unfilt_mean_percent <- print(sort(colSums(unfilt_sig_percent[, -1], na.rm = TRUE
 ```
 
 ### Heatmaps for Significant ASVs {#sec-heatmap}
-This section describes the generation of heatmaps representing the percentage of significant ASVs detected by various tools across datasets, for both filtered and unfiltered data. These heatmaps are central to Figure 1 in the manuscript, providing a visual summary of the tool performance and dataset characteristics.
+
+This section describes the generation of heatmaps representing the
+percentage of significant ASVs detected by various tools across
+datasets, for both filtered and unfiltered data. These heatmaps are
+central to Figure 1 in the manuscript, providing a visual summary of the
+tool performance and dataset characteristics.
 
 #### Heatmap for Filtered Data
-The heatmap is generated using `pheatmap`, with annotations for metadata such as sample size, sparsity, richness, and depth variation.
+
+The heatmap is generated using `pheatmap`, with annotations for metadata
+such as sample size, sparsity, richness, and depth variation.
+
 ```{r heatmap, message=FALSE, warning=FALSE}
 #DATA PREPARATION
 #scaling significant percentages
@@ -1125,7 +1415,10 @@ filt_ASV_nums <- pheatmap(t(Alpha_order_filt),
 ```
 
 #### Heatmap for Unfiltered Data
-The unfiltered heatmap is generated with similar settings as the filtered one, including metadata annotations.
+
+The unfiltered heatmap is generated with similar settings as the
+filtered one, including metadata annotations.
+
 ```{r heatmap2, message=FALSE, warning=FALSE}
 #DATA PREPARATION
 unfilt_sig_percent_scaled <- data.frame(scale(t(unfilt_sig_percent[, -1]), center = TRUE, scale = TRUE))
@@ -1216,11 +1509,17 @@ unfilt_ASV_nums <- pheatmap(t(Alpha_order_unfilt),
 
 ```
 
-Like in the original study the one heatmap used no prevalence filtering and in the other a 10% prevalence filtering. We can see that both show big differences across all data sets. From all the tools edgeR and limma stands out in particular and tend to find the largest number of significant ASVs.
+Like in the original study the one heatmap used no prevalence filtering
+and in the other a 10% prevalence filtering. We can see that both show
+big differences across all data sets. From all the tools edgeR and limma
+stands out in particular and tend to find the largest number of
+significant ASVs.
 
 #### Final Plot Assembly
 
-The filtered and unfiltered heatmaps are combined into a single figure for the manuscript using `cowplot`. The final figure is saved in both PDF and PNG formats.
+The filtered and unfiltered heatmaps are combined into a single figure
+for the manuscript using `cowplot`. The final figure is saved in both
+PDF and PNG formats.
 
 ```{r final_plot, message=FALSE, warning=FALSE}
 figure1_plot <- cowplot::plot_grid(unfilt_ASV_nums[[4]], filt_ASV_nums[[4]], nrow=2, labels=c('A', 'B'))
@@ -1232,9 +1531,14 @@ ggsave(filename=paste("figures", "Figure1.png", sep="/"),
        plot = figure1_plot, width = 9, height=13, units="in", dpi=150)
 ```
 
-
 ## Dataset Characteristics Associated with Percentage of Significant ASVs {#sec-corr_figure}
-To explore possible factors that could influence the variation in the number of significant ASVs identified by each tool, the latter was correlated with community statistics. These community statistics were calculated in the Methods section and include dataset richness, sequencing depth, sparsity, and Aitchison's distance effect size. This corresponds to Figure 2 of the original study.
+
+To explore possible factors that could influence the variation in the
+number of significant ASVs identified by each tool, the latter was
+correlated with community statistics. These community statistics were
+calculated in the Methods section and include dataset richness,
+sequencing depth, sparsity, and Aitchison's distance effect size. This
+corresponds to Figure 2 of the original study.
 
 ```{r corr_figure, message=FALSE, warning=FALSE}
 # Filter
@@ -1307,7 +1611,12 @@ corrplot(filt_rhos_df[,-3],
          col = colorRampPalette(c("blue","white","red"))(200))
 ```
 
-Here we look at the percentage of significant amplicon sequence variants. Spearman's rho was used for the correlation coefficient and are shown by size and color gradient. Above we have the filtered data and below the unfiltered. As in the original, only significant correlations before multiple comparison correction (p \< 0.05) are displayed.
+Here we look at the percentage of significant amplicon sequence
+variants. Spearman's rho was used for the correlation coefficient and
+are shown by size and color gradient. Above we have the filtered data
+and below the unfiltered. As in the original, only significant
+correlations before multiple comparison correction (p \< 0.05) are
+displayed.
 
 ```{r corr_figure2, message=FALSE, warning=FALSE}
 
@@ -1396,7 +1705,12 @@ sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
 
 ## Time Analysis {#sec-time}
 
-A function reads in the number of seconds it took for the different DA tools to process the filtered and non-filtered results. The times are then normalized by the size of the dataset and visualized in bar plots. We excluded ANCOM-II because it took roughly a day to process all datasets.
+A function reads in the number of seconds it took for the different DA
+tools to process the filtered and non-filtered results. The times are
+then normalized by the size of the dataset and visualized in bar plots.
+We excluded ANCOM-II because it took roughly a day to process all
+datasets.
+
 ```{r time, message=FALSE, warning=FALSE}
 read_times <- function(results_type, hackathon_study_ids) {
   time_df <- list()
@@ -1465,65 +1779,221 @@ ggplot(combined_times_Filt, aes(x = Tool, y = TimeInSeconds, fill = Study)) +
   theme(axis.text.x = element_text(angle = 45, hjust = 1)) 
 ```
 
-
-
 # Results
+
 ## How Similar Are the Datasets?
-In the first figure (see @sec-similarities), which visualizes the Pearson correlation between the datasets, we observe a clear color gradient representing the correlation coefficients. Datasets with correlation values closer to ±1 show a very strong relationship, suggesting that they share similar characteristics. Notably, several datasets exhibit strong correlation values, indicating that they are closely related in terms of community metrics.
 
-The heatmap (see @sec-similarities) reveals two distinct clusters of datasets. The first group consists primarily of Human datasets, with various health conditions such as RA, ASD, C. diff, Inf, IBD, and IBD (simulated). Interestingly, Marine - Plastic is included in this group, acting as an outlier, likely due to unique environmental factors. The close proximity of Human - IBD (simulated) and Human - IBD is expected, as both represent variations of the same condition, supporting the biological relevance of this clustering.
+In the first figure (see @sec-similarities), which visualizes the
+Pearson correlation between the datasets, we observe a clear color
+gradient representing the correlation coefficients. Datasets with
+correlation values closer to ±1 show a very strong relationship,
+suggesting that they share similar characteristics. Notably, several
+datasets exhibit strong correlation values, indicating that they are
+closely related in terms of community metrics.
 
-The second group is more diverse and includes Human - HIV, Marine - Sediment, Soil - Arctic, Soil - Fires, and Human - OB. The relationship between Human - HIV and Marine - Sediment is notably closer, though this grouping does not provide an immediately clear biological interpretation. The presence of soil-related datasets alongside Human - OB further complicates this cluster, suggesting that environmental and health-related factors may require deeper exploration to understand the basis of these relationships.
+The heatmap (see @sec-similarities) reveals two distinct clusters of
+datasets. The first group consists primarily of Human datasets, with
+various health conditions such as RA, ASD, C. diff, Inf, IBD, and IBD
+(simulated). Interestingly, Marine - Plastic is included in this group,
+acting as an outlier, likely due to unique environmental factors. The
+close proximity of Human - IBD (simulated) and Human - IBD is expected,
+as both represent variations of the same condition, supporting the
+biological relevance of this clustering.
 
-Overall, while the clustering patterns offer insight into dataset similarities, further investigation is necessary to understand the biological drivers behind these groupings.
+The second group is more diverse and includes Human - HIV, Marine -
+Sediment, Soil - Arctic, Soil - Fires, and Human - OB. The relationship
+between Human - HIV and Marine - Sediment is notably closer, though this
+grouping does not provide an immediately clear biological
+interpretation. The presence of soil-related datasets alongside Human -
+OB further complicates this cluster, suggesting that environmental and
+health-related factors may require deeper exploration to understand the
+basis of these relationships.
 
+Overall, while the clustering patterns offer insight into dataset
+similarities, further investigation is necessary to understand the
+biological drivers behind these groupings.
 
-## High Variability in the Number of Significant ASVs (Figure 1) 
+## High Variability in the Number of Significant ASVs (Figure 1)
 
-We examined the number of statistically significant ASVs identified across 8 differential abundance (DA) tools for 14 microbiome datasets, with both filtered and unfiltered data. The analysis was conducted to explore how preprocessing steps, such as filtering, influence the performance of the tools in detecting significant ASVs. This analysis corresponds to Figure 1 in the original paper (see @sec-heatmap).
+We examined the number of statistically significant ASVs identified
+across 8 differential abundance (DA) tools for 14 microbiome datasets,
+with both filtered and unfiltered data. The analysis was conducted to
+explore how preprocessing steps, such as filtering, influence the
+performance of the tools in detecting significant ASVs. This analysis
+corresponds to Figure 1 in the original paper (see @sec-heatmap).
 
-The results show notable differences in the number and percentage of significant ASVs identified by the various DA tools. For both filtered and unfiltered datasets, we calculated the number of significant ASVs and their percentage relative to the total number of ASVs. The mean percentage of significant ASVs across all datasets was computed for both filtered and unfiltered data. Interestingly, the results from the filtered and unfiltered datasets appear nearly identical. This similarity may be due to issues during the filtering process, with a potential misinterpretation of the filtering script used or perhaps the 10% prevalence threshold being too low. Despite this, the analysis revealed substantial variability between the datasets and DA tools, which is evident in the heatmaps generated for each dataset.
+The results show notable differences in the number and percentage of
+significant ASVs identified by the various DA tools. For both filtered
+and unfiltered datasets, we calculated the number of significant ASVs
+and their percentage relative to the total number of ASVs. The mean
+percentage of significant ASVs across all datasets was computed for both
+filtered and unfiltered data. Interestingly, the results from the
+filtered and unfiltered datasets appear nearly identical. This
+similarity may be due to issues during the filtering process, with a
+potential misinterpretation of the filtering script used or perhaps the
+10% prevalence threshold being too low. Despite this, the analysis
+revealed substantial variability between the datasets and DA tools,
+which is evident in the heatmaps generated for each dataset.
 
 ### Heatmaps for Significant ASVs
-The heatmaps for both the filtered and unfiltered data exhibit a similar structure, showing a high degree of similarity in the distribution of significant ASVs across different DA tools. This suggests that the filtering step may not have had the expected effect, as both heatmaps appear almost identical. This could be attributed to potential issues during filtering, which may have failed to separate the datasets as expected. Unfortunately, due to time constraints (as the analysis already took one day), troubleshooting was not possible, and further runs or reevaluation of the filtering procedure could not be performed. We also could have re-run the filtering and DA tools on each dataset, but this was not feasible within the project timeline.
 
-The unfiltered heatmap, which was the main focus of the analysis, revealed several key insights. First, the datasets clustered in a manner that reflected their phylogenetic relationships, with two major clusters emerging. One cluster included datasets such as Human-Inf, Marine-Sediment, Marine-Plastic-Human-C.diff, Soil-Fires, Human-HIV, and Soil-Arctic, with the last two grouped together as a subcluster. The other major cluster consisted primarily of human-related datasets, including IBD, ASD, Parkinson's (Par), Rheumatoid Arthritis (RA), IBD (simulated), and OB, all of which were grouped under this second cluster.
+The heatmaps for both the filtered and unfiltered data exhibit a similar
+structure, showing a high degree of similarity in the distribution of
+significant ASVs across different DA tools. This suggests that the
+filtering step may not have had the expected effect, as both heatmaps
+appear almost identical. This could be attributed to potential issues
+during filtering, which may have failed to separate the datasets as
+expected. Unfortunately, due to time constraints (as the analysis
+already took one day), troubleshooting was not possible, and further
+runs or reevaluation of the filtering procedure could not be performed.
+We also could have re-run the filtering and DA tools on each dataset,
+but this was not feasible within the project timeline.
 
-The heatmap also highlighted significant variability in the number of significant ASVs across the different datasets. For instance, the Human-HIV dataset showed substantial variation in the results produced by different DA tools, with the number of significant ASVs ranging from 0 to 34. However, certain tools, such as edgeR and limma voom (TMMwsp), were exceptions to this variability, showing a more consistent performance across the datasets.
+The unfiltered heatmap, which was the main focus of the analysis,
+revealed several key insights. First, the datasets clustered in a manner
+that reflected their phylogenetic relationships, with two major clusters
+emerging. One cluster included datasets such as Human-Inf,
+Marine-Sediment, Marine-Plastic-Human-C.diff, Soil-Fires, Human-HIV, and
+Soil-Arctic, with the last two grouped together as a subcluster. The
+other major cluster consisted primarily of human-related datasets,
+including IBD, ASD, Parkinson's (Par), Rheumatoid Arthritis (RA), IBD
+(simulated), and OB, all of which were grouped under this second
+cluster.
 
-Moreover, the DA tools themselves demonstrated considerable variability in how they performed. edgeR often identified a higher number of significant ASVs compared to the other tools, while limma voom (TMM) also outperformed many other methods, especially in datasets where other tools failed to detect significant ASVs. This underscores the sensitivity of edgeR and limma voom in identifying differential abundance, highlighting their strong performance relative to other DA tools in this context.
+The heatmap also highlighted significant variability in the number of
+significant ASVs across the different datasets. For instance, the
+Human-HIV dataset showed substantial variation in the results produced
+by different DA tools, with the number of significant ASVs ranging from
+0 to 34. However, certain tools, such as edgeR and limma voom (TMMwsp),
+were exceptions to this variability, showing a more consistent
+performance across the datasets.
+
+Moreover, the DA tools themselves demonstrated considerable variability
+in how they performed. edgeR often identified a higher number of
+significant ASVs compared to the other tools, while limma voom (TMM)
+also outperformed many other methods, especially in datasets where other
+tools failed to detect significant ASVs. This underscores the
+sensitivity of edgeR and limma voom in identifying differential
+abundance, highlighting their strong performance relative to other DA
+tools in this context.
 
 ### Observations and Potential Issues
-Despite the lack of expected filtering effects in the heatmaps, the analysis did reveal important insights into the performance of different DA tools across microbiome datasets. The substantial variability in the results further highlights the complexity of microbiome data analysis and the challenge of identifying robust, consistent patterns across different tools and preprocessing steps. However, the similarities between the filtered and unfiltered heatmaps suggest that more time and effort would be needed to refine the filtering step and troubleshoot the discrepancies observed in the results.
 
+Despite the lack of expected filtering effects in the heatmaps, the
+analysis did reveal important insights into the performance of different
+DA tools across microbiome datasets. The substantial variability in the
+results further highlights the complexity of microbiome data analysis
+and the challenge of identifying robust, consistent patterns across
+different tools and preprocessing steps. However, the similarities
+between the filtered and unfiltered heatmaps suggest that more time and
+effort would be needed to refine the filtering step and troubleshoot the
+discrepancies observed in the results.
 
-## Dataset Characteristics Associated with Percentage of Significant ASVs 
-In this analysis, we aimed to explore the factors that could explain the variations observed in the plots, similar to the investigation presented in Figure 2 of the original study. We examined several potential factors, including dataset richness, variation in sequencing depth between samples, dataset sparsity, and Aitchison’s distance effect size, which was based on PERMANOVA tests (see @sec-corr_figure).
+## Dataset Characteristics Associated with Percentage of Significant ASVs
 
-Interestingly, we observed a notable difference between the filtered and unfiltered datasets. In the unfiltered data, we found a positive correlation between Aitchison distance and the Wilcoxon test (for rare ASVs), which was absent in the filtered datasets. This raised questions about the underlying causes, suggesting that certain dataset characteristics might be influencing these relationships differently in filtered and unfiltered data.
+In this analysis, we aimed to explore the factors that could explain the
+variations observed in the plots, similar to the investigation presented
+in Figure 2 of the original study. We examined several potential
+factors, including dataset richness, variation in sequencing depth
+between samples, dataset sparsity, and Aitchison’s distance effect size,
+which was based on PERMANOVA tests (see @sec-corr_figure).
 
-Additionally, in all data tools except for limma voom (TMM), we found a positive correlation between Aitchison distance and the performance of the DA tools, suggesting that the effect size of the test groups could be related to the overall structure of the data. However, sparsity was also positively correlated with the performance of the DA tools, except for limma voom and edgeR, where this correlation was not observed. In a particularly interesting finding, edgeR was the only tool to exhibit a negative correlation with dataset richness, which stands as the only negative correlation observed across all the tools.
+Interestingly, we observed a notable difference between the filtered and
+unfiltered datasets. In the unfiltered data, we found a positive
+correlation between Aitchison distance and the Wilcoxon test (for rare
+ASVs), which was absent in the filtered datasets. This raised questions
+about the underlying causes, suggesting that certain dataset
+characteristics might be influencing these relationships differently in
+filtered and unfiltered data.
 
-Overall, while the results align with those found in the original study, the differences observed between the filtered and unfiltered datasets raise intriguing questions about the complex relationships between dataset characteristics and the identification of significant ASVs.
+Additionally, in all data tools except for limma voom (TMM), we found a
+positive correlation between Aitchison distance and the performance of
+the DA tools, suggesting that the effect size of the test groups could
+be related to the overall structure of the data. However, sparsity was
+also positively correlated with the performance of the DA tools, except
+for limma voom and edgeR, where this correlation was not observed. In a
+particularly interesting finding, edgeR was the only tool to exhibit a
+negative correlation with dataset richness, which stands as the only
+negative correlation observed across all the tools.
+
+Overall, while the results align with those found in the original study,
+the differences observed between the filtered and unfiltered datasets
+raise intriguing questions about the complex relationships between
+dataset characteristics and the identification of significant ASVs.
 
 ## Time Analysis
-As part of the analysis, we also investigated the computational time required by each differential abundance tool when applied to the datasets, normalizing by dataset size (see @sec-time). In this context, it was important to note that ANCOM was the longest-running tool, and as a result, it was excluded from the time plots to ensure that the other tools' performance could be clearly visualized. This decision was made due to ANCOM’s substantial runtime, which would have dominated the plots and obscured the performance of other tools. This also contributed to the overall pipeline running for over 23 hours, with ANCOM being the primary contributor to this extended time.
 
-Upon examining the remaining tools, we found that DESeq2 consistently took the longest time to run after ANCOM in both filtered and unfiltered datasets. This was true across the different dataset types and their varying sizes. EdgeR followed closely behind DESeq2, taking the third-longest time to complete the analysis. These results highlight the computational demands of DESeq2 and edgeR, with both tools requiring substantial resources, especially when applied to larger datasets.
+As part of the analysis, we also investigated the computational time
+required by each differential abundance tool when applied to the
+datasets, normalizing by dataset size (see @sec-time). In this context,
+it was important to note that ANCOM was the longest-running tool, and as
+a result, it was excluded from the time plots to ensure that the other
+tools' performance could be clearly visualized. This decision was made
+due to ANCOM’s substantial runtime, which would have dominated the plots
+and obscured the performance of other tools. This also contributed to
+the overall pipeline running for over 23 hours, with ANCOM being the
+primary contributor to this extended time.
 
-In summary, while ANCOM's performance time was excluded from the analysis to avoid overshadowing the results, the time analysis revealed that DESeq2 was the most time-consuming tool, with edgeR following as the third-most computationally intensive. This information is crucial for understanding the efficiency of each tool in the context of large-scale microbial community studies, particularly when considering runtime and computational resource allocation.
+Upon examining the remaining tools, we found that DESeq2 consistently
+took the longest time to run after ANCOM in both filtered and unfiltered
+datasets. This was true across the different dataset types and their
+varying sizes. EdgeR followed closely behind DESeq2, taking the
+third-longest time to complete the analysis. These results highlight the
+computational demands of DESeq2 and edgeR, with both tools requiring
+substantial resources, especially when applied to larger datasets.
 
+In summary, while ANCOM's performance time was excluded from the
+analysis to avoid overshadowing the results, the time analysis revealed
+that DESeq2 was the most time-consuming tool, with edgeR following as
+the third-most computationally intensive. This information is crucial
+for understanding the efficiency of each tool in the context of
+large-scale microbial community studies, particularly when considering
+runtime and computational resource allocation.
 
 # Discussion
 
-As in the original study by Nearing et al. @nearing2022microbiome, we too were able to demonstrate that varying results of different tools outputs. This illustrates that biological interpretations based on these DA tools may not be robust although they are often used interchangeably.
+As in the original study by Nearing et al. @nearing2022microbiome, we
+too were able to demonstrate the varying results of different tools
+outputs. This illustrates that biological interpretations based on these
+DA tools may not be robust although they are often used interchangeably.
 
-We agree with the authors that researchers must accurately report their results in a "representative set of different analysis options to ensure robust results". Furthermore, we would like to reiterate the point stressed by the authors that these results do not suggest that 16s rRNA gene data is less reliable than other data types. Despite the variations observed several consistent patterns could be characterized. 
+We agree with the authors that researchers must accurately report their
+results in a "representative set of different analysis options to ensure
+robust results". Furthermore, we would like to reiterate the point
+stressed by the authors that these results do not suggest that 16s rRNA
+gene data is less reliable than other data types. Despite the variations
+observed several consistent patterns could be characterized.
 
-Most notably, and as a novel contribution to our project, the simulation agrees with these findings of the previous work. This is not only interesting with respect to the patterns in differences between the tools, but also in terms of the reliability of the simulations. This observation serves to reinforce the hypothesis that, despite the observed variations, the patterns remain consistent.
+Most notably, and as a novel contribution to our project, the simulation
+agrees with these findings of the previous work. This is not only
+interesting with respect to the patterns in differences between the
+tools, but also in terms of the reliability of the simulations. This
+observation serves to reinforce the hypothesis that, despite the
+observed variations, the patterns remain consistent.
 
-Due to some technical difficulties in the filtering of the datasets which we could not sort out in time, our filtered and unfiltered data looks very similar. How ever the unfiltered data looks very similar to what was shown in the original figure which in turn tells us that the rest of the pipline was set up correctly and that we achived our goal in this regard.
+Our heatmap of the unfiltered data matches that of the original figure
+which confirms the successful set up of the pipeline. Due to some
+technical difficulties in the filtering of the datasets our filtered and
+unfiltered data are very similar. We suspect that we mixed up the
+scripts `Filter_samples_features.R`
+([GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Pipeline_scripts/Tool_scripts/Filter_samples_and_features.R))
+and `Filter_samples_of_non_rare_table.R`
+[GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Pipeline_scripts/Tool_scripts/Filter_samples_of_non_rare_table.R),
+and were not able to sort this out in time. Nonetheless, we are content
+that we achieved our main goal of getting the pipeline of the study to
+work, as well as reproduce some figures.
 
-Unfortunately, we were unable to identify a clear characteristic to determine the most suitable tool for a certain type of study. However, as this was not the objective of the original study nor within the scope of a project of this magnitude, we are satisfied that we were able to support the original work and highlight the necessity to compare different tools when working with microbiome DA tool until a larger consensus on workflow has been reached.
+Unfortunately, we were unable to identify a clear characteristic to
+determine the most suitable tool for a certain type of study. However,
+as this was not the objective of the original study nor within the scope
+of a project of this magnitude, we are satisfied that we were able to
+support the original work and highlight the necessity to compare
+different tools when working with microbiome data until a larger
+consensus on workflow has been reached. To shed further light on the
+complex analysis of microbiome data, future research could include more
+simulated microbiome data with different sizes or community measures.
 
-In summary, our findings support the original study's conclusions, underscore the importance of methodological comparisons in microbiome research, and highlight the need for a standardized consensus to enhance the reliability of DA tool interpretations.
+In summary, our findings support the original study's conclusions,
+underscore the importance of methodological comparisons in microbiome
+research, and highlight the need for a standardized consensus to improve
+the reliability of DA tool interpretations.
