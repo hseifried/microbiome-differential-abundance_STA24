@@ -7,7 +7,7 @@ output: html
 self-contained: true
 toc: false
 number-sections: true
-number-depth: 2
+number-depth: 3
 bibliography: bibliography.bibtex
 csl: ieee.csl
 fontsize: 11pt
@@ -101,6 +101,8 @@ via:
 -   **Raw Data (16S rRNA)**:
     [FigShare](https://figshare.com/articles/dataset/16S_rRNA_Microbiome_Datasets/14531724?file=27857901)
 
+![Workflow Overview](figures/pipeline_overview.png)
+
 ## Data selection
 
 Thirteen of the datasets we analyzed were preprocessed in the original
@@ -118,21 +120,21 @@ and human-associated samples.
 
 The 13 datasets we selected are listed in the following table:
 
-| Study Name | Environment | Condition | Sample Size | 16S Region | Median Depth |
+| Study Name        | Env. | Condition                                    | Sample Size | 16S Region | Median Depth |
 |------------|------------|------------|------------|------------|------------|
-| ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 |
-| ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 |
-| art_scher | Human | RA (Rheumatoid Arthritis) | 59 | V4 | 65455 |
-| asd_son | Human | ASD (Autistic Sibling Children) | 102 | V1-V2 | 4781.5 |
-| cdi_schubert | Human | C. diff (Clostridioides Difficile Infection) | 103 | V4 | 6220 |
-| edd_singh | Human | Inf (Enteric Infections) | 46 | V1-V2 | 3272 |
-| hiv_noguerajulian | Human | HIV | 102 | V1-V2 | 6220 |
-| ibd_papa | Human | IBD (Inflammatory Bowel Disease) | 136 | V4 | 7171.5 |
-| MALL | Human | ALL (Acute Lymphoblastic Leukemia) | 136 | V4 | 6220 |
-| ob_goodrich | Human | OB (Obesity) | 136 | V4 | 3272 |
-| par_scheperjans | Human | Par (Parkinson’s Disease ) | 136 | V4 | 4781.5 |
-| sw_sed_detender | Marine | Sediment | 102 | V4 | 6220 |
-| wood_plastic_kesy | Marine | Plastic | 36 | V4-V5 | 4781.5 |
+| ArcticFireSoils   | Soil        | Fires                                        | 1465        | V4         | 6220         |
+| ArcticTransects   | Soil        | Arctic                                       | 2468        | V4         | 3272         |
+| art_scher         | Human       | RA (Rheumatoid Arthritis)                    | 59          | V4         | 65455        |
+| asd_son           | Human       | ASD (Autistic Sibling Children)              | 102         | V1-V2      | 4781.5       |
+| cdi_schubert      | Human       | C. diff (Clostridioides Difficile Infection) | 103         | V4         | 6220         |
+| edd_singh         | Human       | Inf (Enteric Infections)                     | 46          | V1-V2      | 3272         |
+| hiv_noguerajulian | Human       | HIV                                          | 102         | V1-V2      | 6220         |
+| ibd_papa          | Human       | IBD (Inflammatory Bowel Disease)             | 136         | V4         | 7171.5       |
+| MALL              | Human       | ALL (Acute Lymphoblastic Leukemia)           | 136         | V4         | 6220         |
+| ob_goodrich       | Human       | OB (Obesity)                                 | 136         | V4         | 3272         |
+| par_scheperjans   | Human       | Par (Parkinson’s Disease )                   | 136         | V4         | 4781.5       |
+| sw_sed_detender   | Marine      | Sediment                                     | 102         | V4         | 6220         |
+| wood_plastic_kesy | Marine      | Plastic                                      | 36          | V4-V5      | 4781.5       |
 
 The folder structure was organized as follows:\
 `…/project-microbiome-da/Studies/study_name/...`
@@ -234,20 +236,20 @@ The full list of scripts used in this analysis is provided as a footnote
 [^2].
 
 [^2]:
-    | Script Name | Description |
-    |----|----|
-    | **`code.qmd`** | The main pipeline code for this report, orchestrating the overall analysis. |
-    | **`simulation.qmd`** | Simulates an additional dataset using MIDASim for comparison. |
-    | **`scripts/cp_metadata_to_meta.sh`** | Standardizes metadata file names (renames `study_metadata.tsv` to `study_meta.tsv`) for compatibility. |
-    | **`scripts/Run_Tools_Filtering.qmd`** | Filters datasets by a 10% prevalence cutoff and runs all tools on the filtered datasets from the paper and the simulated dataset. |
-    | **`scripts/Run_Tools_simulation_studies_Filtering.qmd`** | Filters and runs tools on the simulated datasets. |
-    | **`scripts/Run_Tools_NoFiltering.qmd`** | Runs all tools on unfiltered datasets from the paper and the simulated dataset. |
-    | **`scripts/Run_Tools_simulation_studies_NoFiltering.qmd`** | Runs tools on unfiltered simulated datasets. |
-    | **`scripts/Run_Tools.sh`** | Runs all QMD files in parallel (`Run_Tools_(No)Filtering.qmd`, `Run_Tools_simulation_studies_(No)Filtering.qmd`). |
-    | **`scripts/calc_aitchison_permanova.qmd`** | Computes PERMANOVA on Aitchison's distance between two sample groups for each tested dataset. |
-    | **`scripts/total_time.sh`** | Tracks the overall runtime for each analysis by logging times in `time_file.txt`. |
-    | **`scripts/origdata_to_data.sh`** | Reduces the downloaded data to include only the studies and tools used in this project, streamlining the dataset. |
-    | **`scripts/run_all.sh`** | The initial script to run all tools via the Docker image provided by the original paper, under both **No Filtering** and **Filtered** conditions. Rarefaction depth is set at 2000. |
+    | Script Name                                                | Description                                                                                                                                                                         |
+    |------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+    | **`code.qmd`**                                             | The main pipeline code for this report, orchestrating the overall analysis.                                                                                                         |
+    | **`simulation.qmd`**                                       | Simulates an additional dataset using MIDASim for comparison.                                                                                                                       |
+    | **`scripts/cp_metadata_to_meta.sh`**                       | Standardizes metadata file names (renames `study_metadata.tsv` to `study_meta.tsv`) for compatibility.                                                                              |
+    | **`scripts/Run_Tools_Filtering.qmd`**                      | Filters datasets by a 10% prevalence cutoff and runs all tools on the filtered datasets from the paper and the simulated dataset.                                                   |
+    | **`scripts/Run_Tools_simulation_studies_Filtering.qmd`**   | Filters and runs tools on the simulated datasets.                                                                                                                                   |
+    | **`scripts/Run_Tools_NoFiltering.qmd`**                    | Runs all tools on unfiltered datasets from the paper and the simulated dataset.                                                                                                     |
+    | **`scripts/Run_Tools_simulation_studies_NoFiltering.qmd`** | Runs tools on unfiltered simulated datasets.                                                                                                                                        |
+    | **`scripts/Run_Tools.sh`**                                 | Runs all QMD files in parallel (`Run_Tools_(No)Filtering.qmd`, `Run_Tools_simulation_studies_(No)Filtering.qmd`).                                                                   |
+    | **`scripts/calc_aitchison_permanova.qmd`**                 | Computes PERMANOVA on Aitchison's distance between two sample groups for each tested dataset.                                                                                       |
+    | **`scripts/total_time.sh`**                                | Tracks the overall runtime for each analysis by logging times in `time_file.txt`.                                                                                                   |
+    | **`scripts/origdata_to_data.sh`**                          | Reduces the downloaded data to include only the studies and tools used in this project, streamlining the dataset.                                                                   |
+    | **`scripts/run_all.sh`**                                   | The initial script to run all tools via the Docker image provided by the original paper, under both **No Filtering** and **Filtered** conditions. Rarefaction depth is set at 2000. |
 
 ### Results Organization
 
@@ -322,7 +324,7 @@ library(gridExtra)
 library(ggplot2)
 
 ### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
-knitr::opts_knit$set(root.dir = "C:/Users/zoe/project-microbiome-da")
+knitr::opts_knit$set(root.dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
 ```
 
 ## Simulating Microbiome Data with MIDASim
@@ -1566,8 +1568,14 @@ hackathon_metadata_filt <- hackathon_metadata_filt[rownames(filt_sig_percent_fix
 filt_rhos <- list()
 filt_ps <- list()
 
-filt_dataset_characteristics <- c("log(Sample Size)", "Aitchson's Dist. Effect Size", "log(Aitch. Dist. Effect Size)",
-                                  "Sparsity", "Richness", "log(Max Read Depth)", "log(Read Depth Range)", "Read Depth Variation")
+filt_dataset_characteristics <- c("log(Sample Size)", 
+                                  "Aitchison's Dist. Effect Size", 
+                                  "log(Aitch. Dist. Effect Size)", 
+                                  "Sparsity", 
+                                  "Richness", 
+                                  "log(Max Read Depth)", 
+                                  "log(Read Depth Range)", 
+                                  "Read Depth Variation")
 
 #loop through each tool
 for(i in 1:length(colnames(filt_sig_percent_fix))){
@@ -1579,10 +1587,8 @@ for(i in 1:length(colnames(filt_sig_percent_fix))){
   for(filt_characteristic_i in 1:length(filt_dataset_characteristics)) {
     # run correlation on each column of metadata and each tool
 
-    temp_pvals[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]],
-                                                    method="spearman", exact=F)$p.value
-    temp_rhos[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]],
-                                                   method="spearman", exact=F)$estimate
+    temp_pvals[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]], method="spearman",exact=F)$p.value
+    temp_rhos[[filt_characteristic_i]] <- cor.test(filt_sig_percent_fix[,i], hackathon_metadata_filt[, filt_dataset_characteristics[filt_characteristic_i]], method="spearman", exact=F)$estimate
   }
   ## add the results to the final table list
   filt_rhos[[i]] <- temp_rhos
@@ -1631,17 +1637,15 @@ correlations before multiple comparison correction (p \< 0.05) are
 displayed.
 
 ```{r corr_figure2, message=FALSE, warning=FALSE}
-
-# Saved manually as 8.5x11 inches as Misc_figures/Figure2B_Corrplot_Filt_raw.pdf
-#write.table(x=filt_rhos_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2B_rho.csv", col.names = NA,
-           # row.names = T, quote=F, sep=",")
-
-#write.table(x=filt_pvals_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2B_pval.csv", col.names=NA, row.names = T, quote=F, sep=",")
-
 ### unfilt
-unfilt_dataset_characteristics <- c("log(Sample Size)", "Aitchson's Dist. Effect Size", "log(Aitch. Dist. Effect Size)",
-                                  "Sparsity", "Richness", "log(Max Read Depth)", "log(Read Depth Range)",
-                                  "Read Depth Variation", "% below prev. cut-off")
+unfilt_dataset_characteristics <- c("log(Sample Size)", 
+                                    "Aitchison's Dist. Effect Size", 
+                                    "log(Aitch. Dist. Effect Size)", 
+                                    "Sparsity", "Richness", 
+                                    "log(Max Read Depth)", 
+                                    "log(Read Depth Range)",
+                                    "Read Depth Variation",
+                                    "% below prev. cut-off")
 
 unfilt_sig_percent_fix <- unfilt_sig_percent[,-1]
 
@@ -1694,24 +1698,18 @@ corrplot(as.matrix(unfilt_rhos_df[,-3]),
          full_col = FALSE,
          tl.col = "black",
          col = colorRampPalette(c("blue","white","red"))(200))
-
-# Saved manually as 8.5x11 inches as Misc_figures/Figure2A_Corrplot_Unfilt_raw.pdf
-#write.table(x=unfilt_rhos_df, file = "~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2A_rho.csv", col.names =NA,
- #           row.names = T, quote=F, sep=",")
-
-#write.table(x=unfilt_pvals_df, file="~/GitHub_Repos/Clean_Hackathon/Plotting_data/Main_Figures/Figure2A_pval.csv", col.names = NA, row.names = T, quote=F, sep=",")
 ```
 
 ### Rho values
 
 ```{r rho_val, message=FALSE, warning=FALSE}
 print("Filtered")
-sort(filt_rhos_df[, "Aitchson's Dist. Effect Size"])
+sort(filt_rhos_df[, "Aitchison's Dist. Effect Size"])
 
 print("========================")
 
 print("Unfiltered")
-sort(unfilt_rhos_df[, "Aitchson's Dist. Effect Size"])
+sort(unfilt_rhos_df[, "Aitchison's Dist. Effect Size"])
 
 ```
 
