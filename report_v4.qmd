@@ -7,7 +7,7 @@ output: html
 self-contained: true
 toc: false
 number-sections: true
-number-depth: 3
+number-depth: 2
 bibliography: bibliography.bibtex
 csl: ieee.csl
 fontsize: 11pt
@@ -118,19 +118,19 @@ and human-associated samples.
 
 The 13 datasets we selected are listed in the following table:
 
-| Study Name | Environment | Condition/Topic | Sample Size | 16S Region | Median Depth |
+| Study Name | Environment | Condition | Sample Size | 16S Region | Median Depth |
 |------------|------------|------------|------------|------------|------------|
 | ArcticFireSoils | Soil | Fires | 1465 | V4 | 6220 |
 | ArcticTransects | Soil | Arctic | 2468 | V4 | 3272 |
-| art_scher | Human | RA | 59 | V4 | 65455 |
-| asd_son | Human | ASD | 102 | V1-V2 | 4781.5 |
-| cdi_schubert | Human | C. diff | 103 | V4 | 6220 |
-| edd_singh | Human | Inf | 46 | V1-V2 | 3272 |
+| art_scher | Human | RA (Rheumatoid Arthritis) | 59 | V4 | 65455 |
+| asd_son | Human | ASD (Autistic Sibling Children) | 102 | V1-V2 | 4781.5 |
+| cdi_schubert | Human | C. diff (Clostridioides Difficile Infection) | 103 | V4 | 6220 |
+| edd_singh | Human | Inf (Enteric Infections) | 46 | V1-V2 | 3272 |
 | hiv_noguerajulian | Human | HIV | 102 | V1-V2 | 6220 |
-| ibd_papa | Human | IBD | 136 | V4 | 7171.5 |
-| MALL | Human | ALL | 136 | V4 | 6220 |
-| ob_goodrich | Human | OB | 136 | V4 | 3272 |
-| par_scheperjans | Human | Par | 136 | V4 | 4781.5 |
+| ibd_papa | Human | IBD (Inflammatory Bowel Disease) | 136 | V4 | 7171.5 |
+| MALL | Human | ALL (Acute Lymphoblastic Leukemia) | 136 | V4 | 6220 |
+| ob_goodrich | Human | OB (Obesity) | 136 | V4 | 3272 |
+| par_scheperjans | Human | Par (Parkinson’s Disease ) | 136 | V4 | 4781.5 |
 | sw_sed_detender | Marine | Sediment | 102 | V4 | 6220 |
 | wood_plastic_kesy | Marine | Plastic | 36 | V4-V5 | 4781.5 |
 
@@ -322,7 +322,7 @@ library(gridExtra)
 library(ggplot2)
 
 ### SET DIRECTORY WITH DATA HERE (project-microbiome-da)
-knitr::opts_knit$set(root.dir = "/Users/Hannah/OneDrive/Studium/MSc_CBB/Semester_1_2024_HS/STA426/project/project-microbiome-da/")
+knitr::opts_knit$set(root.dir = "C:/Users/zoe/project-microbiome-da")
 ```
 
 ## Simulating Microbiome Data with MIDASim
@@ -549,7 +549,7 @@ tool_names <- c(ancom="ANCOM-II",
                 wilcoxonrare="Wilcoxon (rare)")
 
 Metadata_renames <- c(log_N="log(Sample Size)", 
-                      R.squared="Aitchson's Dist. Effect Size", 
+                      R.squared="Aitchison's Dist. Effect Size", 
                       log_R.squared="log(Aitch. Dist. Effect Size)", 
                       Sparsity="Sparsity", 
                       Richness="Richness",
@@ -920,14 +920,26 @@ filt_study_tab <- readRDS("data/filt_study_tab.RDS")
 Next, we calculate various community metrics and dataset characteristics
 for the ASV tables. These metrics help assess the structure of each
 dataset and ensure a robust comparative analysis. The metrics include
-sparsity, number of features, median read depth, median richness, depth
-range, and coefficient of variation (CoV) for depth range.
+sparsity (proportion of zero entries in the data), number of features,
+median read depth, median richness (median number of unique features
+observed per sample), depth range, and coefficient of variation (CoV)
+for depth range.
 
 We define custom functions to compute dataset-specific statistics. The
 `Calc_Other_community_metrics` function handles metrics for both
 rarefied and non-rarefied ASV tables, while
 `Calc_percent_in_unfilt_only` calculates the percentage of ASVs filtered
 out during preprocessing.
+
+A separate script, `scripts/calc_aitchison_permanova.qmd`, is used to
+calculate the Aitchison distance, which measures the Euclidean distance
+of CLR-transformed data, along with the R-squared value, which indicates
+the proportion of variance explained by PERMANOVA. While these values
+were provided
+([GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Misc_datafiles/aitchison_permanova_results.tsv)),
+we also calculated them ourselves to include results for the simulated
+data. The results are later incorporated to the community metrics when
+generating the heatmaps.
 
 ```{r metric_calc, function,message=FALSE, warning=FALSE}
 Calc_Other_community_metrics <- function(List_tab){
