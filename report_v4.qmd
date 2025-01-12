@@ -1840,14 +1840,13 @@ which is evident in the heatmaps generated for each dataset.
 The heatmaps for both the filtered and unfiltered data exhibit a similar
 structure, showing a high degree of similarity in the distribution of
 significant ASVs across different DA tools. This suggests that the
-filtering step may not have had the expected effect, as both heatmaps
-appear almost identical. This could be attributed to potential issues
-during filtering, which may have failed to separate the datasets as
-expected. Unfortunately, due to time constraints (as the analysis
-already took one day), troubleshooting was not possible, and further
-runs or reevaluation of the filtering procedure could not be performed.
-We also could have re-run the filtering and DA tools on each dataset,
-but this was not feasible within the project timeline.
+filtering step may not have had the intended effect, as both heatmaps
+appear almost identical. One possible explanation is that issues during
+the filtering process might have prevented the datasets from being
+separated as expected. Unfortunately, troubleshooting was not possible
+due to time constraints. Running the DA tools on all datasets takes a
+full day, which made further runs or a reevaluation of the filtering
+procedure unfeasible.
 
 The unfiltered heatmap, which was the main focus of the analysis,
 revealed several key insights. First, the datasets clustered in a manner
@@ -1860,22 +1859,23 @@ including IBD, ASD, Parkinson's (Par), Rheumatoid Arthritis (RA), IBD
 (simulated), and OB, all of which were grouped under this second
 cluster.
 
-The heatmap also highlighted significant variability in the number of
+The numbers in each cell indicate the number of significant ASVs
+identified by the corresponding tool. The colors indicate the percentage
+of significant ASVs for each dataset. On the left, colored boxes
+quantify community metrics that could by driving variation in the
+results. The heatmap displays considerable variability in the number of
 significant ASVs across the different datasets. For instance, the
 Human-HIV dataset showed substantial variation in the results produced
 by different DA tools, with the number of significant ASVs ranging from
-0 to 34. However, certain tools, such as edgeR and limma voom (TMMwsp),
-were exceptions to this variability, showing a more consistent
-performance across the datasets.
+0 to 10'726.
 
 Moreover, the DA tools themselves demonstrated considerable variability
-in how they performed. edgeR often identified a higher number of
-significant ASVs compared to the other tools, while limma voom (TMM)
-also outperformed many other methods, especially in datasets where other
-tools failed to detect significant ASVs. This underscores the
-sensitivity of edgeR and limma voom in identifying differential
-abundance, highlighting their strong performance relative to other DA
-tools in this context.
+in how they performed. Notably, edgeR and both limma voom methods (TMM
+and TMMwsp) frequently identified a higher number of significant ASVs
+compared to the other tools. This highlights the sensitivity of edgeR
+and limma voom in detecting differential abundance. Additionally, both
+limma voom methods and the Wilcoxon (CLR) approach seem to identify many
+significant ASVs in datasets with a wide range in read depths.
 
 ### Observations and Potential Issues
 
@@ -1978,20 +1978,31 @@ unfiltered data are very similar. We suspect that we mixed up the
 scripts `Filter_samples_features.R`
 ([GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Pipeline_scripts/Tool_scripts/Filter_samples_and_features.R))
 and `Filter_samples_of_non_rare_table.R`
-[GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Pipeline_scripts/Tool_scripts/Filter_samples_of_non_rare_table.R),
+([GitHub](https://github.com/nearinj/Comparison_of_DA_microbiome_methods/blob/f67e54a308ab002d310490f8aa6d89410aa7181e/Pipeline_scripts/Tool_scripts/Filter_samples_of_non_rare_table.R)),
 and were not able to sort this out in time. Nonetheless, we are content
 that we achieved our main goal of getting the pipeline of the study to
-work, as well as reproduce some figures.
+work, as well as reproducing some figures.
 
-Unfortunately, we were unable to identify a clear characteristic to
-determine the most suitable tool for a certain type of study. However,
-as this was not the objective of the original study nor within the scope
-of a project of this magnitude, we are satisfied that we were able to
-support the original work and highlight the necessity to compare
-different tools when working with microbiome data until a larger
-consensus on workflow has been reached. To shed further light on the
-complex analysis of microbiome data, future research could include more
-simulated microbiome data with different sizes or community measures.
+As the original authors state, it is challenging to offer specific
+recommendations on which DA tool to use. They do, however, highlight key
+trade-offs and characteristics of different tools that users should
+consider. Within the scope of Figures 1 and 2, we were unable to
+identify a clear characteristic that determines the most suitable tool
+for a particular type of study.
+
+For exploratory analyses, it may be interesting to use tools that
+identify a large number of significant ASVs. Conversely, more focused
+research may prioritize features identified as significant by a variety
+of tools. Nonetheless, as this was not the objective of our project, we
+are satisfied that we were able to support the original work and
+emphasize the importance of comparing different tools when working with
+microbiome data. Until a broader consensus on workflows is reached, it
+is essential to evaluate and report multiple tools for such analyses. To
+shed further light on the complexities of microbiome data analysis,
+future research could include more simulated microbiome data with
+varying sizes or community measures. This could also help associate
+these characteristics with specific microbiome types or reasearch
+questions.
 
 In summary, our findings support the original study's conclusions,
 underscore the importance of methodological comparisons in microbiome
