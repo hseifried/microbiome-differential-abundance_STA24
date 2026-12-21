@@ -77,7 +77,7 @@ Here we give brief instructions for setting up the environment in case one wants
 
 1. Clone the repository.
    ```bash
-   git clone https://github.com/sta426hs2024/project-microbiome-da.git
+   git clone https://github.com/hseifried/microbiome-differential-abundance_STA24.git
    ```
 2. Unzip the Studies file.
 
